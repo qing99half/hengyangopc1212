@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 const DEFAULT_ZONE = 'Asia/Shanghai';
+// Challenges created before the friendship rule stay on version 1 and keep inviting by username.
+const FRIENDSHIP_RULES_VERSION = 2;
 const DAY_MS = 86_400_000;
 const REVIEW_TIMEOUT_MS = 6 * 60 * 60 * 1000;
 const MAX_DURATION = 366;
@@ -122,7 +124,12 @@ export function createDomain(db, { now = () => new Date(), userExists = () => tr
     "CREATE TABLE IF NOT EXISTS reading_review_events (" +
     "sequence INTEGER PRIMARY KEY AUTOINCREMENT, challenge_id TEXT NOT NULL REFERENCES reading_challenges(id), " +
     "status TEXT NOT NULL, revision INTEGER NOT NULL, date TEXT, note TEXT, at TEXT NOT NULL);" +
-    "CREATE INDEX IF NOT EXISTS reading_review_history ON reading_review_events(challenge_id, sequence);"
+    "CREATE INDEX IF NOT EXISTS reading_review_history ON reading_review_events(challenge_id, sequence);" +
+    "CREATE TABLE IF NOT EXISTS reading_friendships (" +
+    "sequence INTEGER PRIMARY KEY AUTOINCREMENT, requester TEXT NOT NULL, addressee TEXT NOT NULL, " +
+    "status TEXT NOT NULL, created_at TEXT NOT NULL, responded_at TEXT, UNIQUE(requester, addressee));" +
+    "CREATE INDEX IF NOT EXISTS reading_friend_inbox ON reading_friendships(addressee, status, sequence DESC);" +
+    "CREATE INDEX IF NOT EXISTS reading_friend_outbox ON reading_friendships(requester, status, sequence DESC);"
   );
 
   const sql = Object.fromEntries(Object.entries({
@@ -140,6 +147,10 @@ export function createDomain(db, { now = () => new Date(), userExists = () => tr
     bookmark: 'SELECT position FROM reading_bookmarks WHERE owner = ? AND book = ?',
     history: 'SELECT challenge_id, status, revision, date AS day, note, at FROM reading_review_events WHERE challenge_id = ? ORDER BY sequence',
     ownedHistory: 'SELECT e.challenge_id, e.status, e.revision, e.date AS day, e.note, e.at FROM reading_review_events e JOIN reading_challenges c ON c.id = e.challenge_id WHERE c.owner = ? ORDER BY e.sequence',
+    friendRows: "SELECT requester, addressee, status, created_at AS createdAt, responded_at AS respondedAt FROM reading_friendships WHERE (requester = ? OR addressee = ?) AND status != 'removed' ORDER BY sequence DESC",
+    friendPair: 'SELECT * FROM reading_friendships WHERE requester = ? AND addressee = ?',
+    friendRequest: "INSERT INTO reading_friendships(requester, addressee, status, created_at) VALUES (?, ?, 'pending', ?)",
+    friendRespond: 'UPDATE reading_friendships SET status = ?, responded_at = ? WHERE sequence = ?',
     create: 'INSERT INTO reading_challenges(id, owner, version, rules_json, start_day, end_day, created_at) VALUES (?, ?, 1, ?, ?, ?, ?)',
     revise: 'UPDATE reading_challenges SET version = ?, rules_json = ?, start_day = ?, end_day = ? WHERE id = ?',
     invite: "INSERT INTO reading_invites(challenge_id, role, username, version, status, active, rules_json, end_day) VALUES (?, ?, ?, ?, 'pending', 1, ?, ?)",
@@ -187,7 +198,62 @@ export function createDomain(db, { now = () => new Date(), userExists = () => tr
     return { value, instant, localDay };
   }
 
-  function validatedRules(raw, username, currentClock) {
+  function friendOf(username) {
+    const accepted = new Set();
+    const incoming = [];
+    const outgoing = [];
+    for (const row of sql.friendRows.all(username, username)) {
+      const other = row.requester === username ? row.addressee : row.requester;
+      const entry = { username: other, status: row.status, createdAt: row.createdAt, respondedAt: row.respondedAt };
+      if (row.status === 'accepted') accepted.add(other);
+      if (row.status === 'pending' && row.addressee === username) incoming.push(entry);
+      else if (row.status === 'pending') outgoing.push(entry);
+    }
+    return { accepted, incoming, outgoing };
+  }
+
+  function friendsOf(username) {
+    const { accepted, incoming, outgoing } = friendOf(username);
+    const friends = [...accepted].sort();
+    return { friends, incoming, outgoing };
+  }
+
+  function requestFriend(actor, action, instant) {
+    const name = text(action.username ?? '', '好友账号', 24);
+    if (!USERNAME.test(name) || name === actor || !userExists(name)) {
+      fail(400, 'invalid_friend', '请填写不同于自己的已注册账号。');
+    }
+    const { accepted } = friendOf(actor);
+    if (accepted.has(name)) fail(409, 'already_friends', '你们已经是好友。');
+    const forward = sql.friendPair.get(actor, name);
+    const reverse = sql.friendPair.get(name, actor);
+    if (forward?.status === 'pending' || reverse?.status === 'pending') {
+      fail(409, 'friend_pending', '已有待处理的好友申请。');
+    }
+    if (forward?.status === 'blocked' || reverse?.status === 'blocked') {
+      fail(409, 'friend_unavailable', '无法向这个账号发送好友申请。');
+    }
+    if (forward) sql.friendRespond.run('pending', null, forward.sequence);
+    else sql.friendRequest.run(actor, name, instant.instant);
+  }
+
+  function respondFriend(actor, action, instant, next) {
+    const name = text(action.username ?? '', '好友账号', 24);
+    const request = sql.friendPair.get(name, actor);
+    if (!request || request.status !== 'pending') fail(404, 'not_found', '找不到这条好友申请。');
+    sql.friendRespond.run(next, instant.instant, request.sequence);
+  }
+
+  function removeFriend(actor, action, instant) {
+    const name = text(action.username ?? '', '好友账号', 24);
+    const forward = sql.friendPair.get(actor, name);
+    const reverse = sql.friendPair.get(name, actor);
+    const row = [forward, reverse].find(entry => entry?.status === 'accepted');
+    if (!row) fail(404, 'not_found', '找不到这位好友。');
+    sql.friendRespond.run('removed', instant.instant, row.sequence);
+  }
+
+  function validatedRules(raw, username, currentClock, requireFriendship = false) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail(400, 'invalid_rules', '请填写挑战规则。');
     const book = text(raw.book, '书名', 120);
     const start = dayIndex(raw.startDate);
@@ -209,12 +275,17 @@ export function createDomain(db, { now = () => new Date(), userExists = () => tr
     if (supervisorUsername && supervisorUsername === recipientUsername) {
       fail(400, 'role_conflict', '监督好友与约定收款人须由不同的人担任。');
     }
+    const friends = friendOf(username).accepted;
     for (const name of [supervisorUsername, recipientUsername]) {
       if (name && (!USERNAME.test(name) || name === username || !userExists(name))) {
         fail(400, 'invalid_friend', '请选择不同于自己的已注册好友账号。');
       }
+      if (requireFriendship && raw.rulesVersion >= FRIENDSHIP_RULES_VERSION && name && !friends.has(name)) {
+        fail(400, 'not_friends', '请先添加对方为好友，再邀请其参与挑战。');
+      }
     }
-    return { book, startDate, timeZone, durationDays, targetDays, minutesPerDay, supervisor, supervisorUsername, recipientUsername, amountCents };
+    const rulesVersion = raw.rulesVersion >= FRIENDSHIP_RULES_VERSION ? FRIENDSHIP_RULES_VERSION : 1;
+    return { book, startDate, timeZone, durationDays, targetDays, minutesPerDay, supervisor, supervisorUsername, recipientUsername, amountCents, rulesVersion };
   }
 
   const recordsFrom = rows => Object.fromEntries(rows.map(row => [row.day, row.minutes]));
@@ -313,7 +384,7 @@ export function createDomain(db, { now = () => new Date(), userExists = () => tr
       }
       messages.push(payload);
     }
-    return { today: instant.localDay(DEFAULT_ZONE).label, challenges, messages };
+    return { today: instant.localDay(DEFAULT_ZONE).label, challenges, messages, ...friendsOf(username) };
   }
 
   function challengeSnapshot(username, id) {
@@ -368,8 +439,14 @@ export function createDomain(db, { now = () => new Date(), userExists = () => tr
 
   function mutate(actor, action, instant) {
     if (!action || typeof action !== 'object' || Array.isArray(action)) fail(400, 'invalid_command', '请提交有效操作。');
+    if (['request-friend', 'accept-friend', 'decline-friend', 'remove-friend'].includes(action.type)) {
+      if (action.type === 'request-friend') requestFriend(actor, action, instant);
+      else if (action.type === 'remove-friend') removeFriend(actor, action, instant);
+      else respondFriend(actor, action, instant, action.type === 'accept-friend' ? 'accepted' : 'declined');
+      return;
+    }
     if (action.type === 'create') {
-      const rules = validatedRules(action.rules, actor, instant);
+      const rules = validatedRules(action.rules, actor, instant, true);
       const start = dayIndex(rules.startDate);
       const end = start + rules.durationDays - 1;
       const id = randomUUID();

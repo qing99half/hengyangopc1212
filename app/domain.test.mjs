@@ -225,3 +225,35 @@ test('invalid rules fail without partial writes', t => {
   assert.deepEqual(app.dashboard('reader').challenges, []);
   assert.deepEqual(app.dashboard('recipient').messages, []);
 });
+
+test('friendship is mutual and only friends can join a new challenge', t => {
+  const app = fixture(t);
+  const current = { rulesVersion: 2 };
+  assert.throws(() => app.create({ ...current, supervisor: 'friend', supervisorUsername: 'supervisor' }), hasCode('not_friends'));
+  assert.deepEqual(app.dashboard('reader').challenges, []);
+
+  app.command('reader', { type: 'request-friend', username: 'supervisor' });
+  assert.throws(() => app.command('reader', { type: 'request-friend', username: 'supervisor' }), hasCode('friend_pending'));
+  assert.throws(() => app.command('supervisor', { type: 'request-friend', username: 'reader' }), hasCode('friend_pending'));
+  assert.deepEqual(app.dashboard('supervisor').incoming.map(entry => entry.username), ['reader']);
+  app.command('supervisor', { type: 'decline-friend', username: 'reader' });
+  assert.deepEqual(app.dashboard('reader').friends, []);
+
+  app.command('reader', { type: 'request-friend', username: 'supervisor' });
+  app.command('supervisor', { type: 'accept-friend', username: 'reader' });
+  assert.deepEqual(app.dashboard('reader').friends, ['supervisor']);
+  assert.deepEqual(app.dashboard('supervisor').friends, ['reader']);
+  assert.throws(() => app.command('reader', { type: 'request-friend', username: 'supervisor' }), hasCode('already_friends'));
+
+  const draft = app.create({ ...current, supervisor: 'friend', supervisorUsername: 'supervisor' });
+  assert.equal(draft.rules.rulesVersion, 2);
+  app.act('supervisor', 'accept-invite', draft, { role: 'supervisor' });
+  app.command('reader', { type: 'remove-friend', username: 'supervisor' });
+  assert.deepEqual(app.dashboard('reader').friends, []);
+  app.act('reader', 'start', draft);
+  assert.equal(app.owned().phase, 'active');
+
+  assert.throws(() => app.command('reader', { type: 'request-friend', username: 'reader' }), hasCode('invalid_friend'));
+  assert.throws(() => app.command('reader', { type: 'request-friend', username: 'nonexistent' }), hasCode('invalid_friend'));
+  assert.throws(() => app.command('reader', { type: 'accept-friend', username: 'recipient' }), hasCode('not_found'));
+});

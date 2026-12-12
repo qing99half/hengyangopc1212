@@ -163,6 +163,10 @@ small, .small { font-size: .875rem; line-height: 1.5; }
 .callout { padding: .8rem .9rem; background: var(--accent-soft); color: var(--accent-text); border-radius: var(--radius-sm); }
 .callout p + p { margin-top: .35rem; }
 .card-list { list-style: none; padding: 0; margin: 0; }
+.friend-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.friend-row + .friend-row { border-top: 1px solid var(--separator, rgba(127, 127, 127, 0.25)); }
+.friend-row span { display: flex; flex-direction: column; gap: 2px; }
+.friend-row .actions { flex-direction: row; }
 .card-list > li + li { border-top: 1px solid var(--separator); }
 .row-link { display: flex; min-height: 3rem; padding: .65rem 0; align-items: center; text-decoration: none; gap: .7rem; color: var(--label); }
 .row-link .row-content { flex: 1; min-width: 0; }

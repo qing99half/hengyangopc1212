@@ -29,7 +29,7 @@ const phaseText = {
 const resultText = { achieved: "已达成", missed: "未达成", unconfirmed: "结果未确认", ended: "已提前结束" };
 const inviteText = { pending: "待接受", accepted: "已接受", declined: "已拒绝", withdrawn: "已退出" };
 const destinationText = { confirmed: "去向已确认", attention: "去向待处理", unresolved: "去向未解决" };
-const tabs = [["today", "今日", "home"], ["challenges", "挑战", "flag"], ["messages", "消息", "bell"], ["account", "我的", "user"]];
+const tabs = [["today", "今日", "home"], ["challenges", "挑战", "flag"], ["friends", "好友", "user"], ["messages", "消息", "bell"], ["account", "我的", "user"]];
 
 function escapeText(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -292,7 +292,7 @@ function draftFor(kind, item) {
         book: item?.rules.book ?? "", startDate: state.dashboard.today, timeZone: item?.rules.timeZone ?? "Asia/Shanghai",
         durationDays: item?.rules.durationDays ?? 7, targetDays: item?.rules.targetDays ?? 5,
         minutesPerDay: item?.rules.minutesPerDay ?? 10, supervisor: "ai", supervisorUsername: "",
-        recipientUsername: "", amountCents: 0,
+        recipientUsername: "", amountCents: 0, rulesVersion: 2,
       };
     state.draft = {
       key, mode: kind, id: item?.id, version: kind === "edit" ? item.version : undefined,
@@ -506,6 +506,28 @@ function reviewView(item) {
     </div>`;
 }
 
+function friendsView() {
+  const { friends = [], incoming = [], outgoing = [] } = state.dashboard;
+  const person = (entry, buttons) => `<li class="friend-row"><span><strong>@${escapeText(entry.username)}</strong><small class="muted">${escapeText(inviteText[entry.status] ?? "")}</small></span><span class="actions">${buttons}</span></li>`;
+  const section = (title, entries, render) => `<section class="card stack-sm"><h2>${title}</h2>${entries.length
+    ? `<ul class="card-list">${entries.map(render).join("")}</ul>` : '<p class="muted">这里暂时没有内容。</p>'}</section>`;
+  return `${header("好友", "先成为好友，再按挑战分别邀请监督或约定收款。")}
+    <div class="stack panel-narrow">
+      <form class="card stack" data-form="friend">
+        <label class="field">对方的用户名<input name="username" autocapitalize="none" spellcheck="false" required pattern="[a-z0-9_]{3,24}" maxlength="24" aria-describedby="friend-hint"></label>
+        <small class="hint" id="friend-hint">对方需已在翻页注册。对方接受后，双方互为好友。</small>
+        <p class="form-error error" role="alert"></p>
+        <div class="actions"><button class="primary" type="submit">发送好友申请</button></div>
+      </form>
+      ${section("待处理的申请", incoming, (entry) => person(entry,
+        action("接受", "accept-friend", "", ` data-username="${escapeText(entry.username)}"`, "primary")
+        + action("拒绝", "decline-friend", "", ` data-username="${escapeText(entry.username)}"`)))}
+      ${section("我的好友", friends.map((username) => ({ username, status: "accepted" })), (entry) => person(entry,
+        action("删除好友", "remove-friend", "", ` data-username="${escapeText(entry.username)}"`, "danger")))}
+      ${section("已发出的申请", outgoing, (entry) => person(entry, ""))}
+    </div>`;
+}
+
 function messageTitle(item) {
   return item.role === "supervisor" ? "邀请你监督挑战" : "邀请你作为约定收款人";
 }
@@ -610,6 +632,7 @@ function render(focus = false) {
     else if (page === "challenge") { body = item ? challengeView(item) : missingPage(); tab = "challenges"; }
     else if (page === "review") { body = item ? reviewView(item) : missingPage(); tab = "challenges"; }
     else if (page === "reading") { body = item ? readingView(item, detail, returnTo) : missingPage(); tab = returnTo ? "challenges" : "today"; }
+    else if (page === "friends") { body = friendsView(); tab = "friends"; }
     else if (page === "messages") { body = messages(); tab = "messages"; }
     else if (page === "message") {
       const selectedMessage = message(id, detail);
@@ -798,6 +821,10 @@ root.addEventListener("submit", (event) => {
       writeLocal(`minutes:${form.dataset.id}:${form.dataset.date}`, null);
       go(form.dataset.return);
       announce(minutes >= item.rules.minutesPerDay ? "阅读分钟已保存，这一天已计入挑战。" : "阅读分钟已保存。");
+    } else if (mode === "friend") {
+      await command("request-friend", { username: fields.username.trim() });
+      render(true);
+      announce("好友申请已发送。");
     } else if (mode === "dispute") {
       const item = message(form.dataset.id, "supervisor");
       await command("dispute-review", { id: item.id, version: item.version, recordRevision: item.recordRevision, date: fields.date, note: fields.note.trim() });
@@ -815,6 +842,7 @@ const confirmations = {
   "switch-ai": ["改用平台 AI", "AI 按你的阅读记录和固定规则核对。好友将无法查看新增记录。原目标和资金去向仍保留。", "确认切换", false],
   "close-destination": ["将去向标记为未解决", "保留原约定对象和阅读结果。", "标记未解决", false],
   "leave-role": ["退出邀请角色", "退出后，发起人将看到状态变化。", "确认退出", true],
+  "remove-friend": ["删除好友", "删除后，双方不再是好友。已经开始的挑战不受影响。", "确认删除", true],
 };
 const commandLabels = {
   start: "挑战已确认开始。", "cancel-draft": "草稿已取消。", "end-early": "挑战已提前结束。",
@@ -822,6 +850,7 @@ const commandLabels = {
   "close-destination": "去向已标记为未解决。", "leave-role": "已退出。",
   "accept-invite": "已接受邀请。", "decline-invite": "已拒绝邀请。",
   "request-review": "已发送好友核验。", "accept-review": "已确认阅读记录。",
+  "accept-friend": "已接受好友申请。", "decline-friend": "已拒绝好友申请。", "remove-friend": "已删除好友。",
 };
 
 root.addEventListener("click", (event) => {
@@ -852,7 +881,15 @@ root.addEventListener("click", (event) => {
       announce("已刷新消息。");
       return;
     }
-    const { id, role } = trigger.dataset;
+    const { id, role, username } = trigger.dataset;
+    if (["accept-friend", "decline-friend", "remove-friend"].includes(type)) {
+      const confirmation = confirmations[type];
+      if (confirmation && !await ask(...confirmation)) return;
+      await command(type, { username });
+      render(true);
+      announce(commandLabels[type]);
+      return;
+    }
     const item = role ? message(id, role) : challenge(id);
     if (!item) throw new Error("这项挑战已经更新，请刷新页面。");
     if (type === "explain") {

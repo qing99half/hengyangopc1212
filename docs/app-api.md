@@ -17,6 +17,7 @@ Passwords have at least 8 characters. Username is 3–24 lower-case Latin letter
 ## Dashboard shape
 
 - `today`: `YYYY-MM-DD` in Asia/Shanghai for form defaults. Individual challenges return their own `today` for their saved time zone.
+- `friends`: sorted usernames with an accepted friendship. `incoming[]` and `outgoing[]`: pending requests as `{username, status, createdAt, respondedAt}`. Friendship is separate from a challenge role.
 - `challenges[]`: owned challenges, most recent first. A challenge returns `{id, version, recordRevision, today, phase, rules, endDate, reviewThrough, records, bookmark, assessment, invitations, supervision, destination, result}`.
 - `rules`: `{book, startDate, timeZone, durationDays, targetDays, minutesPerDay, supervisor:"ai"|"friend", supervisorUsername:"", recipientUsername:"", amountCents:0}`. Username fields are empty unless selected. Record dates are formatted as `YYYY-MM-DD`.
 - `phase`: `draft | expired | scheduled | active | review | closed`. Result: `null | achieved | missed | unconfirmed | ended`.
@@ -37,6 +38,10 @@ Passwords have at least 8 characters. Username is 3–24 lower-case Latin letter
 | request-review / accept-review / confirm-result | id, version, recordRevision |
 | dispute-review | id, version, recordRevision, date, note |
 | switch-ai / end-early / close-destination | id, version |
+| request-friend | username |
+| accept-friend / decline-friend / remove-friend | username |
+
+A challenge created with `rules.rulesVersion` of 2 can name a friend only when an accepted friendship exists. Challenges stored at version 1 keep inviting registered usernames directly, and revising them does not add the friendship requirement. Removing a friend does not change a challenge that has already started.
 
 `start` is an explicit owner confirmation even in the AI / no-funds case. Editing data on a record invalidates the prior review. The deadline is the full calendar day after the end of the challenge, in its saved time zone. Friends who have not responded within 6 hours of a review request may be replaced with platform review if the window is still open and no dispute is outstanding.
 

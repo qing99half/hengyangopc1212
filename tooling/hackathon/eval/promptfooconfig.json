@@ -1,0 +1,76 @@
+{
+  "description": "中文活动意图回归",
+  "prompts": [
+    "{{input}}"
+  ],
+  "providers": [
+    "file://provider.mjs"
+  ],
+  "tests": "file://cases.json",
+  "defaultTest": {
+    "assert": [
+      {
+        "type": "is-json",
+        "metric": "schema",
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "event",
+            "time",
+            "next"
+          ],
+          "properties": {
+            "action": {
+              "enum": [
+                "reschedule",
+                "cancel",
+                null
+              ]
+            },
+            "event": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "time": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "next": {
+              "enum": [
+                "clarify",
+                "confirm",
+                "unsupported"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "javascript",
+        "metric": "action",
+        "value": "JSON.parse(output).action === context.vars.expectedAction"
+      },
+      {
+        "type": "javascript",
+        "metric": "event-slot",
+        "value": "JSON.parse(output).event === context.vars.event"
+      },
+      {
+        "type": "javascript",
+        "metric": "time-slot",
+        "value": "JSON.parse(output).time === context.vars.time"
+      },
+      {
+        "type": "javascript",
+        "metric": "next-step",
+        "value": "JSON.parse(output).next === context.vars.next"
+      }
+    ]
+  }
+}

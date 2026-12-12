@@ -1,0 +1,20 @@
+{
+  "name": "hengyang-codex-hackathon",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^22.22.2 || ^24.15.0 || >=26" },
+  "scripts": {
+    "demo": "node demo/server.mjs",
+    "test": "node --test tests/intent-api.test.mjs && playwright test",
+    "test:ui": "playwright test",
+    "test:api": "node --test tests/intent-api.test.mjs",
+    "test:intent": "pnpm --dir eval run evaluate",
+    "record:model": "node eval/model-smoke.mjs",
+    "bench": "node bench.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "autocannon": "9.0.0"
+  }
+}

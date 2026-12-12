@@ -1,0 +1,14 @@
+{
+  "name": "fanye-reading",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.4"
+  },
+  "scripts": {
+    "start": "node app/server.mjs",
+    "test": "node --test app/*.test.mjs",
+    "bench": "node app/bench.mjs"
+  }
+}

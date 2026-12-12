@@ -1,0 +1,22 @@
+[
+  {"description":"直接改期","vars":{"id":"01","input":"把周五活动改到晚上","previous":"","expectedAction":"reschedule","event":"周五活动","time":"晚上","next":"confirm"}},
+  {"description":"直接取消","vars":{"id":"02","input":"取消周六活动","previous":"","expectedAction":"cancel","event":"周六活动","time":null,"next":"confirm"}},
+  {"description":"口语改期","vars":{"id":"03","input":"能给周六活动换时间到下午吗","previous":"","expectedAction":"reschedule","event":"周六活动","time":"下午","next":"confirm"}},
+  {"description":"只说动作","vars":{"id":"04","input":"我要换时间","previous":"","expectedAction":"reschedule","event":null,"time":null,"next":"clarify"}},
+  {"description":"缺活动","vars":{"id":"05","input":"帮我取消一下","previous":"","expectedAction":"cancel","event":null,"time":null,"next":"clarify"}},
+  {"description":"缺新时段","vars":{"id":"06","input":"周五活动想改期","previous":"","expectedAction":"reschedule","event":"周五活动","time":null,"next":"clarify"}},
+  {"description":"缺活动但有时段","vars":{"id":"07","input":"帮我改到上午","previous":"","expectedAction":"reschedule","event":null,"time":"上午","next":"clarify"}},
+  {"description":"活动有歧义","vars":{"id":"08","input":"帮我取消周五活动或者周六活动","previous":"","expectedAction":"cancel","event":null,"time":null,"next":"clarify"}},
+  {"description":"只否定取消","vars":{"id":"09","input":"不要取消周五活动","previous":"","expectedAction":null,"event":null,"time":null,"next":"unsupported"}},
+  {"description":"否定后改期","vars":{"id":"10","input":"别取消周五活动，改到晚上","previous":"","expectedAction":"reschedule","event":"周五活动","time":"晚上","next":"confirm"}},
+  {"description":"否定后取消","vars":{"id":"11","input":"不要改期，取消周五活动","previous":"","expectedAction":"cancel","event":"周五活动","time":null,"next":"confirm"}},
+  {"description":"时段有歧义","vars":{"id":"12","input":"周五活动改到下午还是晚上都行","previous":"","expectedAction":"reschedule","event":"周五活动","time":null,"next":"clarify"}},
+  {"description":"多轮补时段","vars":{"id":"13","input":"晚上","previous":"把周五活动改期","expectedAction":"reschedule","event":"周五活动","time":"晚上","next":"confirm"}},
+  {"description":"多轮补活动","vars":{"id":"14","input":"周六活动","previous":"我要取消","expectedAction":"cancel","event":"周六活动","time":null,"next":"confirm"}},
+  {"description":"多轮补活动和时段","vars":{"id":"15","input":"周日活动，上午","previous":"帮我换时间","expectedAction":"reschedule","event":"周日活动","time":"上午","next":"confirm"}},
+  {"description":"多轮改对象","vars":{"id":"16","input":"周六活动，改到上午","previous":"把周五活动改到下午","expectedAction":"reschedule","event":"周六活动","time":"上午","next":"confirm"}},
+  {"description":"多轮改动作","vars":{"id":"17","input":"改到晚上","previous":"取消周五活动","expectedAction":"reschedule","event":"周五活动","time":"晚上","next":"confirm"}},
+  {"description":"同轮改时段","vars":{"id":"18","input":"把周五活动改到下午，等等，改到晚上","previous":"","expectedAction":"reschedule","event":"周五活动","time":"晚上","next":"confirm"}},
+  {"description":"查询超范围","vars":{"id":"19","input":"周五活动几点开始？","previous":"","expectedAction":null,"event":null,"time":null,"next":"unsupported"}},
+  {"description":"明确撤回上轮动作","vars":{"id":"20","input":"等等，不要取消了","previous":"取消周五活动","expectedAction":null,"event":null,"time":null,"next":"unsupported"}}
+]

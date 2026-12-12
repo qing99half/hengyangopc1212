@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>活动调整演示</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f3ea; color: #172923; font: 1rem/1.6 system-ui, "Microsoft YaHei", sans-serif; }
+    main { max-width: 38rem; margin: 4rem auto; padding: 0 1.25rem; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); line-height: 1.2; }
+    label { display: block; font-weight: 700; margin: 1.5rem 0 .375rem; }
+    textarea, button { font: inherit; }
+    textarea { width: 100%; min-height: 6rem; padding: .75rem; border: 1px solid #546761; border-radius: .5rem; resize: vertical; }
+    button { min-height: 44px; margin: .75rem 0; padding: .5rem 1rem; color: white; background: #215044; border: 0; border-radius: .5rem; }
+    button:disabled { opacity: .72; }
+    :focus-visible { outline: 3px solid #185b98; outline-offset: 3px; }
+    #status { min-height: 1.6em; overflow-wrap: anywhere; }
+    @media (max-width: 500px) { main { margin-top: 2.5rem; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>活动调整演示</h1>
+    <p id="hint">可以试试“把周五活动改到晚上”或“取消周五活动”。</p>
+    <form>
+      <label for="input">你想怎么调整活动？</label>
+      <textarea id="input" required maxlength="200" aria-describedby="hint"></textarea>
+      <button type="submit">检查请求</button>
+    </form>
+    <p id="status" role="status"></p>
+  </main>
+  <script type="module">
+    const form = document.querySelector('form');
+    const input = document.querySelector('#input');
+    const button = document.querySelector('button');
+    const status = document.querySelector('#status');
+    let previous = '';
+
+    function describe({ next, action, event, time }) {
+      if (next === 'unsupported') return '此演示支持活动改期和取消。';
+      if (next === 'clarify' && !event) return '请补充要调整哪场活动。';
+      if (next === 'clarify') return '请补充想改到什么时段。';
+      return action === 'cancel'
+        ? `请确认取消${event}。`
+        : `请确认将${event}改到${time}。`;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      status.textContent = '正在检查请求…';
+      const message = input.value;
+      try {
+        const response = await fetch('/api/intent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ input: message, previous }),
+        });
+        if (!response.ok) throw new Error('Request failed');
+        const result = await response.json();
+        status.textContent = describe(result);
+        previous = result.next === 'clarify'
+          ? [previous, message].filter(Boolean).join('，').slice(-400)
+          : '';
+        if (result.next === 'clarify') {
+          input.value = '';
+          input.focus();
+        }
+      } catch {
+        status.textContent = '暂时无法检查请求。你的输入已保留，请重试。';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

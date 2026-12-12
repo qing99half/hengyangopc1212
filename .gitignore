@@ -1,0 +1,11 @@
+node_modules/
+.promptfoo/
+tooling/hackathon/test-results/
+tooling/hackathon/playwright-report/
+tooling/hackathon/results/
+.reading-data/
+
+.env
+.env.*
+!.env.example
+.claude/settings.local.json

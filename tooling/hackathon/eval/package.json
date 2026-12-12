@@ -1,0 +1,12 @@
+{
+  "name": "hengyang-intent-evals",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^22.22.2 || ^24.15.0 || >=26" },
+  "scripts": {
+    "evaluate": "promptfoo eval -c promptfooconfig.json --no-cache"
+  },
+  "devDependencies": {
+    "promptfoo": "0.127.0"
+  }
+}

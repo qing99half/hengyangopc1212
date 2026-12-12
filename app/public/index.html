@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="翻页，把手边的书读起来。记录阅读位置，完成属于你的阅读挑战。">
+  <title>翻页 · 阅读挑战</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div id="app"><main id="main" class="boot" aria-busy="true"><p>正在打开翻页…</p></main></div>
+  <div id="notice" class="notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+  <dialog id="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-description"></p>
+      <div class="actions">
+        <button class="secondary" value="cancel" autofocus>取消</button>
+        <button class="primary" value="proceed" id="confirm-button">确认</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

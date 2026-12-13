@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M5 测试与迭代报告｜第05组｜12H OPC Buildathon</title>
+<style>
+/* ===== 12H OPC Buildathon 成果物样式（四个 skill 共用，整段原样复制，不改） ===== */
+:root{
+  --paper:#F4F8FA; --card:#FFFFFF; --ink:#17262E; --deep:#0B2F42; --mute:#6B7B83; --line:#D6E1E6;
+  --blue:#2FA3E0; --teal:#34B3B4; --green:#47B985; --sun:#FFD43B; --amber:#F2B705; --coral:#FF6B5A;
+  --grad:linear-gradient(100deg,#2FA3E0 0%,#34B3B4 52%,#47B985 100%);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);line-height:1.7;
+  font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  background-image:radial-gradient(rgba(11,47,66,.07) 1px,transparent 1.4px);background-size:22px 22px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+b,strong{color:var(--deep)}
+/* 顶栏 */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:1px;color:var(--deep);font-size:14px}
+.top .who{font-size:13px;color:var(--mute)}
+.top .who b{color:var(--deep)}
+/* 首屏 */
+.hero{position:relative;overflow:hidden;border-radius:28px;background:var(--grad);color:#fff;padding:44px 40px;
+  display:grid;grid-template-columns:1fr 220px;gap:28px;align-items:center;margin-bottom:28px}
+.hero:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.18) 1.2px,transparent 1.6px);background-size:18px 18px;pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.chip{display:inline-block;background:var(--sun);color:var(--deep);font-weight:700;font-size:13px;border-radius:99px;padding:4px 14px;letter-spacing:1px}
+.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.15;margin:14px 0 10px;font-weight:800}
+.hero p{font-size:16px;opacity:.95;max-width:620px}
+.dial{width:200px;height:200px;justify-self:center}
+.dial path{fill:none;stroke:rgba(255,255,255,.28);stroke-width:13;stroke-linecap:round}
+.dial text{fill:#fff;font-weight:800;font-size:22px;text-anchor:middle}
+.dial .sub{font-size:9px;font-weight:600;letter-spacing:1px;opacity:.9}
+/* 表盘点亮：下午 0–3 / 晚上 4–8 / 上午 9–11；在 svg 上写 class="dial m3"（或 m4 / m5 / m8） */
+.dial.m3 .s1,.dial.m3 .s2,.dial.m4 .s2,.dial.m4 .s3{stroke:var(--sun)}
+.dial.m5 .s4,.dial.m5 .s5,.dial.m5 .s6,.dial.m5 .s7,.dial.m5 .s8{stroke:var(--deep)}
+.dial.m8 .s9,.dial.m8 .s10,.dial.m8 .s11{stroke:var(--sun)}
+/* 组员条 */
+.team{display:flex;gap:12px;flex-wrap:wrap;margin:-8px 0 30px}
+.mem{background:var(--card);border-radius:16px;padding:10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px rgba(11,47,66,.06)}
+.mem .r{font-size:12px;font-weight:700;color:#fff;border-radius:99px;padding:2px 10px}
+.mem .r.B{background:var(--blue)}.mem .r.M{background:var(--teal)}.mem .r.S{background:var(--green)}
+.mem small{color:var(--mute)}
+/* 章节 */
+.sec{margin:0 0 40px}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:16px}
+.sec-h .no{font-size:40px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.sec-h h2{font-size:24px;color:var(--deep)}
+.sec-h .tag{font-size:12px;color:var(--mute);margin-left:auto}
+.lead{color:var(--mute);margin:-6px 0 14px}
+/* 浅色底块 */
+.tint{border-radius:20px;padding:20px 24px;background:rgba(47,163,224,.09);margin-bottom:14px}
+.tint.teal{background:rgba(52,179,180,.10)}.tint.green{background:rgba(71,185,133,.11)}
+.tint.sun{background:rgba(255,212,59,.22)}.tint.coral{background:rgba(255,107,90,.10)}
+.tint h3{font-size:16px;color:var(--deep);margin-bottom:6px}
+.big{font-size:clamp(20px,2.6vw,26px);font-weight:700;color:var(--deep);line-height:1.5}
+.mark{background:linear-gradient(transparent 58%,rgba(255,212,59,.75) 58%);padding:0 2px}
+/* 网格 */
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.box{background:var(--card);border-radius:20px;padding:18px 20px;box-shadow:0 2px 12px rgba(11,47,66,.06)}
+.box h3{font-size:17px;color:var(--deep);margin-bottom:6px}
+.box .k{font-size:12px;color:var(--mute);letter-spacing:1px}
+/* 渐变编号清单 */
+ol.nl{list-style:none;counter-reset:n}
+ol.nl li{counter-increment:n;position:relative;padding:12px 0 12px 54px;border-bottom:1px dashed var(--line)}
+ol.nl li:last-child{border-bottom:0}
+ol.nl li:before{content:counter(n);position:absolute;left:0;top:10px;width:36px;height:36px;border-radius:50%;background:var(--grad);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+/* 便利贴 */
+.stickies{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:18px;padding-top:8px}
+.sticky{position:relative;background:#FFF3B0;padding:22px 16px 14px;border-radius:4px;box-shadow:0 6px 14px rgba(11,47,66,.10);transform:rotate(-1deg);font-size:15px}
+.sticky:nth-child(even){transform:rotate(1.2deg)}
+.sticky:before{content:"";position:absolute;top:-9px;left:50%;width:70px;height:20px;margin-left:-35px;background:rgba(255,255,255,.65);border:1px solid rgba(11,47,66,.08)}
+.sticky.blue{background:#DCEFFA}.sticky.teal{background:#D9F1F1}.sticky.green{background:#DDF3E8}.sticky.coral{background:#FFE1DC}
+.sticky .who{display:block;margin-top:8px;font-size:12px;color:var(--mute)}
+/* +−?! 四格 */
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.quad .q{border-radius:20px;padding:16px 18px;background:var(--card);box-shadow:0 2px 12px rgba(11,47,66,.06)}
+.quad .q h3{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--deep);margin-bottom:8px}
+.quad .q h3 i{font-style:normal;width:30px;height:30px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.q.plus h3 i{background:var(--green)}.q.minus h3 i{background:var(--coral)}.q.ask h3 i{background:var(--blue)}.q.idea h3 i{background:var(--amber)}
+.q ul{list-style:none}.q li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}.q li:last-child{border:0}
+.src{display:inline-block;font-size:11px;border-radius:99px;padding:0 8px;margin-right:6px;background:var(--deep);color:#fff}
+.src.ai{background:#9DB0B9}
+.ev{display:inline-block;font-size:11px;border-radius:99px;padding:0 8px;margin-left:6px;background:var(--sun);color:var(--deep);font-weight:700}
+/* 表格 */
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:14px;box-shadow:0 2px 12px rgba(11,47,66,.06)}
+.t th{background:var(--deep);color:#fff;text-align:left;padding:10px 12px;font-weight:600}
+.t td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.t tr:last-child td{border-bottom:0}
+.t .pick td{background:rgba(255,212,59,.22);font-weight:600}
+/* 评分条 */
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:99px}
+/* 线框草图（手绘感） */
+.wires{display:flex;gap:22px;overflow-x:auto;padding:10px 4px 18px}
+.phone{flex:0 0 200px;background:#fff;border:2.5px solid var(--deep);border-radius:26px 22px 28px 20px/22px 28px 20px 26px;padding:14px 12px 16px;box-shadow:4px 5px 0 rgba(11,47,66,.12)}
+.phone .st{font-size:12px;color:var(--mute);text-align:center;margin-bottom:8px}
+.phone .ttl{font-weight:800;color:var(--deep);font-size:15px;margin-bottom:10px;text-align:center}
+.el{border:2px solid var(--deep);border-radius:12px 9px 13px 8px/9px 13px 8px 12px;padding:6px 8px;margin-bottom:8px;font-size:12.5px;background:#fff}
+.el.btn{background:var(--sun);text-align:center;font-weight:700}
+.el.img{height:54px;display:flex;align-items:center;justify-content:center;color:var(--mute);background:repeating-linear-gradient(45deg,#fff,#fff 6px,#EEF3F5 6px,#EEF3F5 12px)}
+.el.list{border-style:dashed}
+.arrow{align-self:center;flex:0 0 auto;font-size:26px;color:var(--teal);font-weight:800}
+.note{font-size:12px;color:var(--mute);margin-top:6px}
+/* 版本时间线 */
+.vers{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.vers span{border-radius:12px;padding:6px 12px;color:#fff;font-weight:700;background:var(--grad);font-size:14px}
+.vers span.todo{background:#fff;color:#9DB0B9;border:1.5px dashed #9DB0B9}
+/* 可复制提示词 */
+.prompt{position:relative;background:var(--deep);color:#E8F4F8;border-radius:18px;padding:22px 20px 18px;margin-bottom:14px}
+.prompt pre{white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:14px;line-height:1.75}
+.prompt .lab{font-size:12px;letter-spacing:1px;color:var(--sun);margin-bottom:8px;font-weight:700}
+.prompt button{position:absolute;top:14px;right:14px;border:0;border-radius:99px;background:var(--sun);color:var(--deep);font-weight:700;padding:5px 14px;cursor:pointer;font-family:inherit}
+/* 上墙卡 */
+.wall{border:2.5px dashed var(--teal);border-radius:24px;padding:22px 24px;background:rgba(255,255,255,.7)}
+.wall .k{font-size:12px;letter-spacing:2px;color:var(--teal);font-weight:700;margin-bottom:10px}
+.wall .words{display:flex;flex-wrap:wrap;gap:10px}
+.wall .words span{font-size:22px;font-weight:800;color:var(--deep);background:#fff;border-radius:14px;padding:6px 16px;box-shadow:0 2px 8px rgba(11,47,66,.08)}
+/* 截图 */
+.shot{width:100%;border-radius:18px;border:1px solid var(--line);display:block;background:#fff}
+/* 页脚 */
+.foot{text-align:center;color:var(--mute);font-size:12px;padding:30px 0 40px;letter-spacing:1px}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding:30px 22px}.dial{width:150px;height:150px}
+  .g2,.g3,.g4,.quad{grid-template-columns:1fr}
+  .t{font-size:13px}.t th,.t td{padding:8px 6px}
+  .sec-h .no{font-size:32px}.sec-h h2{font-size:20px}
+}
+@media print{body{background:#fff}.prompt button{display:none}.hero{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="top">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" stroke="#0B2F42" stroke-width="6" fill="none" stroke-dasharray="94 19" transform="rotate(-60 23 23)"/><circle cx="23" cy="23" r="5" fill="#FFD43B"/></svg>
+    12H OPC Buildathon
+  </div>
+  <div class="who"><b>第05组</b> · 南华大学 / 湘潭大学 / 邵阳学院 · 第002期大学生OPC创造者马拉松</div>
+</div>
+
+<header class="hero">
+  <div>
+    <span class="chip">M5 · 数智产品测试与迭代</span>
+    <h1>测试与迭代报告</h1>
+    <p>翻页 · 阅读挑战网站 —— 从「今日」一键续读纸质书，随时保存阅读位置，到期由发起人核对并确认整轮结果。当前 V0.10 · 10 个版本 · 已迭代 9 版 · 本轮只有 AI 测试。</p>
+  </div>
+  <svg class="dial m5" viewBox="0 0 120 120">
+    <path class="s0" d="M62.0 12.0A48 48 0 0 1 82.2 17.5"/><path class="s1" d="M85.7 19.5A48 48 0 0 1 100.5 34.3"/>
+    <path class="s2" d="M102.5 37.8A48 48 0 0 1 108.0 58.0"/><path class="s3" d="M108.0 62.0A48 48 0 0 1 102.5 82.2"/>
+    <path class="s4" d="M100.5 85.7A48 48 0 0 1 85.7 100.5"/><path class="s5" d="M82.2 102.5A48 48 0 0 1 62.0 108.0"/>
+    <path class="s6" d="M58.0 108.0A48 48 0 0 1 37.8 102.5"/><path class="s7" d="M34.3 100.5A48 48 0 0 1 19.5 85.7"/>
+    <path class="s8" d="M17.5 82.2A48 48 0 0 1 12.0 62.0"/><path class="s9" d="M12.0 58.0A48 48 0 0 1 17.5 37.8"/>
+    <path class="s10" d="M19.5 34.3A48 48 0 0 1 34.3 19.5"/><path class="s11" d="M37.8 17.5A48 48 0 0 1 58.0 12.0"/>
+    <text x="60" y="64">M5</text><text class="sub" x="60" y="80">5 / 8</text>
+  </svg>
+</header>
+
+<div class="team">
+  <div class="mem"><span class="r B">Builder</span><b>赵春昊</b><small>本地执行与回归 · AI 辅助完成</small></div>
+  <div class="mem"><span class="r M">Measurer</span><b>李晓月</b><small>可信判定与验收</small></div>
+  <div class="mem"><span class="r S">Seller</span><b>陈楠</b><small>用户视角与话术</small></div>
+</div>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">01</span><h2>版本时间线</h2><span class="tag">10 个版本 · 已迭代 9 版</span></div>
+  <div class="vers"><span>V0.1 · 首版</span><span>V0.2</span><span>V0.3</span><span>V0.4</span><span>V0.5</span><span>V0.6</span><span>V0.7</span><span>V0.8</span><span>V0.9</span><span>V0.10 · 本次</span></div>
+  <table class="t">
+    <tr><th>版本</th><th>时间</th><th>改了什么</th><th>新增功能</th><th>依据</th><th>类型</th></tr>
+    <tr><td>V0.1</td><td>2026-12-12 22:55</td><td>本地 Node 服务跑通今日续读、逐日记录、好友/AI 监督、到期核对与资金去向展示</td><td>无</td><td>M4 三条验收标准</td><td>首版</td></tr>
+    <tr class="pick"><td>V0.2</td><td>2026-12-12 23:32</td><td>补记提示列出缺失日期并可点击跳转；资金去向卡按 result 四态分文案、弱化「若未达成」句；ended 文案改为「本轮已提前结束，约定不触发」</td><td>无</td><td>小组决策 1/2 + 补充想法 A；1c 页面复核已通过</td><td>优化</td></tr>
+    <tr><td>V0.3</td><td>2026-12-13 00:26</td><td>新增 READING_DEMO_TODAY 演示日期开关，页面可稳定进入核对窗口</td><td>无</td><td>迭代清单第 4 条</td><td>优化</td></tr>
+    <tr><td>V0.4</td><td>2026-12-13 00:32</td><td>好友未注册时指出是哪个账号，输入框标错误态（行内错误 + aria-invalid）</td><td>无</td><td>迭代清单第 3 条</td><td>优化</td></tr>
+    <tr><td>V0.5</td><td>2026-12-13 00:43</td><td>阅读页页码与分钟合并为一次提交，成功只弹一条保存回执</td><td>无</td><td>迭代清单第 5 条</td><td>优化</td></tr>
+    <tr><td>V0.6</td><td>2026-12-13 00:50</td><td>创建向导提前说明「好友需先注册」；选平台 AI / 不设资金时隐藏</td><td>无</td><td>迭代清单第 6 条</td><td>优化</td></tr>
+    <tr><td>V0.7</td><td>2026-12-13 00:57</td><td>核对页显示好友核验 6 小时等待倒计时与超时可改用平台 AI 的提示</td><td>无</td><td>迭代清单第 7 条</td><td>优化</td></tr>
+    <tr><td>V0.8</td><td>2026-12-13 00:57</td><td>已发核验后又补记，提示「阅读记录已更新，之前的核验已失效，请重新发送」</td><td>无</td><td>迭代清单第 8 条</td><td>优化</td></tr>
+    <tr><td>V0.9</td><td>2026-12-13 00:57</td><td>今日主按钮由「继续阅读」改为「从第 N 页继续」</td><td>无</td><td>新增候选</td><td>优化</td></tr>
+    <tr><td>V0.10</td><td>2026-12-13 00:57</td><td>closed 页说明「再发起一轮」沿用与重置的范围（沿用书目/天数/达标天数/每日分钟，重选监督与资金）</td><td>无</td><td>新增候选</td><td>优化</td></tr>
+  </table>
+  <p class="note">按小组决定：本版记为 V0.2；第 1c 项接口层与页面复核均已通过。下周真人补测若结论有变，另升新版本，不覆盖 V0.1/V0.2。</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">01.5</span><h2>迭代清单</h2><span class="tag">12 条 · 11 已改 / 1 验证缺口</span></div>
+  <table class="t">
+    <tr><th>编号</th><th>问题</th><th>来源</th><th>影响</th><th>难度</th><th>状态</th></tr>
+    <tr class="pick"><td>1</td><td>确认结果被挡时的提示没列出缺失日期，数据里已有 missing 数组</td><td><span class="src">测试观察</span></td><td>中</td><td>低</td><td><b>已改（V0.2）</b></td></tr>
+    <tr class="pick"><td>2</td><td>去向卡在结果未定时就把金额写成陈述句</td><td><span class="src">原话</span></td><td>中（验收②口径）</td><td>低</td><td><b>已改（V0.2）</b></td></tr>
+    <tr class="pick"><td>3</td><td>好友未注册时邀请静默失败，要到点「发送」才知道</td><td><span class="src">测试观察</span></td><td>中</td><td>中</td><td><b>已改（V0.4）</b></td></tr>
+    <tr><td>4</td><td>到期核对在页面上点不到，必须等挑战结束或改时钟才有核对窗口</td><td><span class="src">测试观察</span></td><td>中</td><td>低</td><td><b>已改（V0.3）</b></td></tr>
+    <tr class="pick"><td>5</td><td>阅读页把页码和当天分钟拆成两个表单、两个保存按钮，容易只存了页码忘了分钟</td><td><span class="src">测试观察</span></td><td>中</td><td>中</td><td><b>已改（V0.5）</b></td></tr>
+    <tr class="pick"><td>6</td><td>创建向导没有「先注册好友再建挑战」的顺序提示</td><td><span class="src">测试观察</span></td><td>低</td><td>低</td><td><b>已改（V0.6）</b></td></tr>
+    <tr class="pick"><td>7</td><td>监督好友 6 小时未响应可改用平台 AI，按钮只在满 6 小时后出现，页面没有倒计时或说明</td><td><span class="src">代码确认</span></td><td>中</td><td>中</td><td><b>已改（V0.7）</b></td></tr>
+    <tr class="pick"><td>8</td><td>到期补记任一天后，好友核验会静默失效；再点确认只看到「请先完成好友核验」，不知道要重新发送</td><td><span class="src">实测 409</span></td><td>中</td><td>低</td><td><b>已改（V0.8）</b></td></tr>
+    <tr><td>9</td><td>1c（补齐缺失后确认）只做了接口层，页面未点</td><td><span class="src">测试观察</span></td><td>中</td><td>低</td><td>已改（V0.10 复核）</td></tr>
+    <tr><td>10</td><td>下周 3 人真人测试未做（计划已写进 real_users）</td><td><span class="src">记录</span></td><td>高</td><td>—</td><td>待做（验证缺口）</td></tr>
+    <tr class="pick"><td>11</td><td>今日主按钮只写「继续阅读」，没利用已保存的书签页码</td><td><span class="src">新增候选</span></td><td>低</td><td>低</td><td><b>已改（V0.9）</b></td></tr>
+    <tr class="pick"><td>12</td><td>closed 页没有说明「再发起一轮」会沿用哪些规则、哪些要重选</td><td><span class="src">新增候选</span></td><td>低</td><td>低</td><td><b>已改（V0.10）</b></td></tr>
+  </table>
+  <p class="note">其中 11 条已由 V0.2–V0.10 完成（含编号 9 的 1c 页面复核）；编号 10 是验证缺口，不是功能需求，保留待下周真人补测。</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">02</span><h2>测试任务</h2><span class="tag">来自 M4 验收标准，小组确认原样执行</span></div>
+  <ol class="nl">
+    <li><b>任务 1 · 开始与续读</b>　已创建挑战、读到第24页并保存页码和一句线索、退出重开后，从「今日」一次点按续读，并把当天分钟从6改到10再改到12；一次点按回到第24页、当天只显示一条12分钟、本轮只多一个达标日算成功。</li>
+    <li><b>任务 2 · 监督与到期核对</b>　单账号（平台AI＋不设资金）与双账号（好友监督）两条路径走通创建→阅读→到期核对、邀请→接受→身份核对→开始、补记后依据更新、超时归档；结果由发起人主动确认、超时显示「结果未确认」算成功。</li>
+    <li><b>任务 3 · 可选资金约定</b>　同一笔约定、监督好友与收款好友不同账号下，先走「结果待确认」再由发起人确认整轮未达成；待确认时结果仍未确定（不出现未达成结论），确认未达成后才展示原收款人和整轮金额、好友端说清职责、无真实支付算成功。</li>
+  </ol>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">03</span><h2>证据看板</h2><span class="tag">真人排前 · 本轮只有 AI 测试</span></div>
+  <div class="tint coral"><h3>测试来源说明</h3><div class="big">本轮只有 <span class="mark">AI 测试</span>：本地 4194 服务真实 HTTP 接口走查 ＋ 注入时钟的测试副本。暂无真人数据，下周补 3 人。标「证据」＝实际产生了系统状态变化或数据，不只是「觉得不错」。</div></div>
+  <div class="quad"><div class="q plus"><h3><i>+</i> 喜欢 / 通过</h3><ul><li><span class="src ai">AI·实测</span>典型用户：保存第24页退出重开书签仍在，一次点按续读<span class="ev">证据</span></li><li><span class="src ai">AI·实测</span>分钟 6→10→12 后只留一条12分钟，达标日只加一次<span class="ev">证据</span></li><li><span class="src ai">AI·实测</span>两位好友分别在消息收到监督/收款邀请，接受后发起人核对开始<span class="ev">证据</span></li><li><span class="src ai">AI·实测</span>结果页展示「本轮未达成 · 约定20元给阿敏 · 去向已确认」<span class="ev">证据</span></li><li><span class="src ai">AI·实测</span>收款好友看不到监督记录，只看金额与去向</li></ul></div><div class="q minus"><h3><i>−</i> 要改</h3><ul><li><span class="src ai">小组修正</span>确认结果被挡时提示没指出缺哪几天；数据里已有 missing 日期 → 已由决策1覆盖</li><li><span class="src ai">AI·实测</span>单人演示若只记几天就到期，会被 incomplete_records 挡住，须补记</li></ul></div><div class="q ask"><h3><i>?</i> 疑问</h3><ul><li><span class="src ai">小组判定</span>核对页侧栏显示约定去向但 result 仍为 null；验收②口径：核对页看去向不算违反</li></ul></div><div class="q idea"><h3><i>!</i> 新点子</h3><ul><li><span class="src ai">AI·实测</span>无 AI 密钥时自动回退规则摘要 source=rules，单人演示不依赖模型</li><li><span class="src ai">AI·实测</span>超时未确认自动归档 unconfirmed，不自动判失败</li><li><span class="src ai">小组观察</span>好友未注册时邀请静默失败 → 待决策3「以后再说」</li></ul></div></div>
+  <p class="note">可信判定：1、2、3、7、8、9 可信；4、6 含推演判不可信；第5条判不可信但真问题重述为「提示没指出缺哪天」（记为第10条并采纳）。第4、5、6 条统一标「暂不采信」。</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">04</span><h2>小组决策</h2><span class="tag">先写补充想法，再逐条决定</span></div>
+  <div class="tint sun"><h3>补充想法（原话）</h3><div class="big">A——核对页「结果待确认」时侧栏就写了约定金额和收款人，<span class="mark">建议这时先不显示金额，或改成「若未达成」的假设语气。</span></div></div>
+  <table class="t">
+    <tr><th>#</th><th>问题</th><th>来源</th><th>影响</th><th>决定</th></tr>
+    <tr><td>1</td><td>确认结果被挡时没指出缺哪几天</td><td>小组修正第5条</td><td>中</td><td>改：提示带日期并可点击跳转</td></tr>
+    <tr><td>2</td><td>核对页提前显示金额和收款人</td><td>补充想法 A</td><td>中（验收②口径）</td><td>改文案与层级，不隐藏金额；按四态分文案</td></tr>
+    <tr><td>3</td><td>好友未注册时邀请静默失败</td><td>补充观察</td><td>中</td><td>以后再说；本轮不改，不扩大回归面</td></tr>
+  </table>
+  <p class="note">ended 文案按小组实现保留「本轮已提前结束，约定不触发」，区别于超时归档「结果未确认」——理由：提前结束不等于超时未确认。</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">05</span><h2>修改指令记录</h2><span class="tag">V0.2 · 纯文字 · 已本地执行</span></div>
+  <div class="prompt"><div class="lab">V0.2 修改指令（可复制）</div><button onclick="cp(this)">复制</button><pre>请对当前应用做以下迭代修改（V0.2，共 2 处，均在前端 app/public/app.js，不动后端）：
+
+1. 在核对页/challenge 详情的「确认本轮结果」处，当 assessment.suggestion 为空且 assessment.missing 非空时，于确认按钮附近显示提示：把 missing 里的日期（去年份，显示为 M-D）拼成「12-16、12-17、12-18 还没有记录，补记或填 0 分钟后再确认」；每个日期渲染成可点击链接，指向该挑战该日期的记录页（沿用 reading/{id}/{date} 路由）。用已有的 assessment.missing，不新增接口、不改后端。后端原报错保留兜底。
+
+2. 修改共用的资金去向卡 destination(item)：金额句按 item.result 分四态——
+   · result=null 且 phase=review：「本轮结果待确认。若本轮未达成，约定 X 元给 @好友」
+   · result=missed：「本轮未达成，约定 X 元给 @好友」
+   · result=achieved：「本轮已达成，约定不生效」
+   · result=unconfirmed / ended：「结果未确认」（小组本地实现中 ended 用「本轮已提前结束，约定不触发」，保留）
+   「若本轮未达成」句加 class="muted small" 视觉降一级；金额不隐藏。因该卡在挑战详情与核对页共用，改完同时检查开始前规则预览页与创建向导第4步，文案不要自相矛盾。</pre></div>
+  <table class="t">
+    <tr><th>版本</th><th>确认测试</th><th>回归</th><th>结果</th></tr>
+    <tr class="pick"><td>V0.2</td><td>1a–2e 全通过；1c 接口层 + 页面复核均通过</td><td>14 项全通过</td><td>记 V0.2，1c 页面复核通过</td></tr>
+  </table>
+  <p class="note">14 项回归明细（含 1c 页面复核，已通过）见 M5_回归清单_V0.2.txt。</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">06</span><h2>产品现在的样子</h2><span class="tag">报告在线 · 产品本地</span></div>
+  <div class="tint green"><h3>报告在线地址</h3><div class="big"><a href="https://vante-jk.github.io/hengyangopc1212/">https://vante-jk.github.io/hengyangopc1212/</a> <span class="mark">GitHub Pages</span></div></div>
+  <div class="tint"><h3>产品运行方式</h3><div class="big">http://127.0.0.1:4194 <span class="mark">本地 Node 服务</span> · npm start · Node 24.4+</div></div>
+  <p class="note">仓库：github.com/qing99half/hengyangopc1212　｜　报告托管在 fork 仓库 vante-jk/hengyangopc1212 的 Pages（组仓库无写权限），内容与组仓库同版。</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">07</span><h2>上墙卡</h2><span class="tag">抄到成果墙 M5 区</span></div>
+  <div class="wall">
+    <div class="k">上墙卡 · 数智产品测试与迭代</div>
+    <div class="g3" style="margin:12px 0 16px">
+      <div class="box"><div class="k">版本</div><div class="big">10</div><div class="note" style="margin:0">V0.1 → V0.10</div></div>
+      <div class="box"><div class="k">迭代条目</div><div class="big">12</div><div class="note" style="margin:0">11 条已改 · 1 条待测</div></div>
+      <div class="box"><div class="k">回归项</div><div class="big">14</div><div class="note" style="margin:0">全通过</div></div>
+    </div>
+    <div class="words"><span>一次点按续读</span><span>补记提示带日期</span><span>去向卡四态</span><span>演示日期开关</span><span>无密钥回退规则摘要</span><span>1c 页面复核通过</span><span>3 人真人补测</span><span>每条结论可追到接口返回</span></div>
+    <p class="note" style="margin-top:14px"><b>产物</b>：测试与迭代报告 HTML · 回归清单 · V0.2 修改指令 · 演示日期 e2e 脚本 · 在线报告链接<br>
+    <b>一句话</b>：测出 12 个问题，改掉 11 个，回归 14 项全过；剩下 1 项是真人测试，下周补齐。</p>
+  </div>
+</section>
+
+<div class="foot">12H OPC Buildathon · 子谦国际创业教育学院 · 生成于 2026-12-13 10:00</div>
+</div>
+<script>
+function cp(b){var t=b.parentNode.querySelector('pre').innerText;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.innerText='已复制';setTimeout(function(){b.innerText='复制'},1500)})
+  .catch(function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();b.innerText='已复制'})}
+</script>
+<script type="application/json" id="buildathon-relay">{
+  "v": 1,
+  "event": "第002期大学生OPC创造者马拉松",
+  "group": "05",
+  "school": "南华大学 湘潭大学 邵阳学院",
+  "members": [
+    {
+      "name": "赵春昊",
+      "major": "",
+      "role": "Builder"
+    },
+    {
+      "name": "李晓月",
+      "major": "",
+      "role": "Measurer"
+    },
+    {
+      "name": "陈楠",
+      "major": "",
+      "role": "Seller"
+    }
+  ],
+  "team": {
+    "name": "",
+    "slogan": ""
+  },
+  "problem": {
+    "id": "0393",
+    "hmw": "我们怎样才能帮助选好书却总拖延阅读的大学生，在课后、睡前容易被消息、短视频、临时任务分散注意力时，解决难以主动开启阅读、被打断后难以接续阅读、书籍长期搁置的问题？",
+    "user": "选定书目、有碎片化时间，阅读常被打乱的大学生。优先访谈能讲清最近一次阅读中断经历的同学。",
+    "scene": "宿舍睡前/晚自习后打算阅读，刷手机被短视频分流；阅读中途被打断，丢失上下文，再捡起来很麻烦，书慢慢搁置。",
+    "pain": "注意力失去连续性有两个可观察的结果。开始之前，眼前的刺激反复挤掉原定的阅读。开始之后，每次中断都增加接着读的成本。团队当前判断这两个卡点推动了书本长期搁置，接下来用用户最近一次真实经历验证哪个更突出。",
+    "existing": [
+      {
+        "name": "备选方向：减少干扰 / 降低门槛 / 断点留存 / 事前承诺 / 同伴见证",
+        "gap": "题卡列出的五个方向"
+      },
+      {
+        "name": "首版方案：短阅读承诺 + 断点续读",
+        "gap": "承诺可能带来心理压力，需用对照测试验证启动率与中断后返回率"
+      }
+    ]
+  },
+  "m3": {
+    "done_at": "2026-12-12T19:09:42+08:00",
+    "seeds": [
+      "断点快照：读完拍一下当前页，自动生成三句前文摘要，下次扫码即续读，零手动记笔记、零承诺约束（从首版方案的不足出发）",
+      "共读时刻：睡前给好友发一句「我在读第X页」，好友回一个表情就算见证，用轻社交替代承诺的压力",
+      "5分钟钩子卡：拍书封面，软件生成这一段最抓人的问题和三个关键词，勾起兴趣后引导翻到原书对应页"
+    ],
+    "rounds": [
+      {
+        "team": "Yes, and。我们想把这三个点子接到同一次阅读里。在「5 分钟钩子卡」上加一个短承诺。 用户先选一本自己已经买了、还想读的书，设定「今晚读 5 分钟」和截止时间。「今日」直接显示这次要读什么、什么时候截止，点一下就能开始。在「断点快照」上加一个明确的回来入口。 读到一半被打断时，点「稍后继续」，保存页码和可选的一句线索。下次打开，首页就显示「从第 24 页继续」。读完再单独汇报本期是否达成。这样，用户暂时离开时能留住进度，回来时马上知道该做什么。在「共读时刻」上加一个可选的监督好友。 表情可以表达鼓励。如果用户希望有人核验，他可以邀请一位好友，在自己汇报后由好友确认或提出异议。还可以自愿开启资金承诺，事先看清金额上限和触发条件。符合规则且确认未达成后，才显示需要用户主动扫码的待支付单。漏报、核验超时或有异议时，本期先显示对应状态，用户仍能继续阅读。首轮原型用演示二维码和模拟到账。这轮我们最想继续发散的是「读到一半被打断」的那一屏。现在只想到保存页码和一句线索，你会加什么，让用户回来时更容易接上？",
+        "ai": "受你们启发，我有一个新想法：在「稍后继续」这一屏，除了页码和一句线索，再加一张「30 秒回到状态卡」——拍一下当前页，软件自动留下三句前文摘要、你划线的那句话，和一个「回来先读 2 页」的小目标；下次打开首页点「从第 24 页继续」，先弹这张卡让你扫 30 秒，再点「接着读」才进计时。回来时不用回想，也不用先做决定，直接接上。"
+      },
+      {
+        "team": "Yes, and。我们认同「回来的时候马上知道从哪儿读」这个目标。我们想加的一个元素是保存回执。用户点「稍后继续」后，看到「已保存到第 24 页。下次从 今日 接着读」，确认这次的进度已经留住了。你提的「回到状态卡」，我们想把它融进「今日」原有的续读入口。用户回来就看到「从第 24 页继续」，下面显示上次可选留的一句线索，点一下直接进入阅读。没记页码时，仍然可以直接开始。这样能把接续动作压到一次点击，也符合我们首版已经定下的范围。保存位置和汇报结果仍是两个动作。读到一半可以随时退出，读完后再记录本期「已达成」或「未达成」。下一轮想请你接着想：如果用户昨天没汇报，今天打开「今日」时，怎样让他一眼看懂昨天的状态，又能马上开始今天的阅读？",
+        "ai": "受你们启发，我有一个新想法：在「今日」顶部放一条「昨日状态条」，只写一行字——「昨天：未汇报」，旁边一个小字「补记昨天」，主按钮仍然是「开始今天 5 分钟」；补记是可选的，不补也不挡今天。再把计数口径改成「累计第 N 次翻开」而不是「连续 N 天」，昨天漏了不会把连续归零。未汇报不自动生成待支付单，只显示状态，和你们定的规则一致。"
+      },
+      {
+        "team": "Yes, and。我们赞同让用户先开始今天的阅读。「昨天：未汇报」放在顶部，确实容易被读成「昨天失败了」。我们想加的一个元素是，在挑战进度旁轻量显示「有 1 条阅读记录待核对」。主按钮仍然是「开始阅读」或「从第 24 页继续」，用户可以先读，到挑战结束时再统一核对。进度就用挑战自己的规则来显示。比如「7 天里读满 5 天，每天至少 10 分钟」的挑战，显示「已记录 3 / 5 天」。这个数字能告诉用户离自己定下的目标还有多远。漏记只是记录待核对，整轮结果由发起人到期核对后主动确认。我们也更新一下前面提到的资金分支。最新方案是在创建挑战时，由发起人自愿指定一位收款好友和整轮金额，好友接受、发起人核对身份后，挑战开始时锁定约定。好友的职责是确认资金去向，挑战结果由发起人确认。明确未达成且约定有效时，失败页展示原先确认的好友和金额。首轮原型以展示资金去向为终点，扫码和到账留到后续。",
+        "ai": "受你们启发，我有一个新想法：把「已记录 3 / 5 天」拆成两种口径并列——已确认天数用实心格，待核对天数用虚线小格挂在旁边（「3 / 5 天 · 1 条待核对」），用户看到的是「离目标还差 2 天」而不是「我漏了」。到期核对页一次列出所有待核对记录，发起人逐条点「确认 / 不计」，确认后才更新实心格和结果，核对成为一个动作而不是每天的审判。资金分支按你们锁定的口径记：好友只确认去向、发起人确认结果、失败页只展示已确认的好友和金额，首轮不做扫码和到账。"
+      }
+    ],
+    "candidates": [
+      {
+        "name": "一键续读",
+        "desc": "把「今日」做成唯一入口：选书 + 短承诺 + 断点保存回执 + 一键从第24页续读 + 挑战进度3/5天与待核对；读到一半随时退出，结果到期由发起人统一核对。",
+        "from": "起点1断点快照 + 第1轮稍后继续与回执诉求 + 第2轮回执与融入今日 + 第3轮待核对与进度口径",
+        "scores": {
+          "价值": 5,
+          "可行": 5,
+          "创新": 4,
+          "验证": 5
+        },
+        "reasons": {
+          "价值": "直接命中「打断后接不上」这个最痛的卡点，回来一键续读。",
+          "可行": "今日页 + 保存按钮 + 续读入口，秒哒一晚能做V0.1。",
+          "创新": "和豆瓣只记进度不同，把回执 + 一句线索 + 一次点击续读做进同一屏。",
+          "验证": "明天找同学演示「被打断 → 回来续读」，可直接观察返回率。"
+        },
+        "flag": ""
+      },
+      {
+        "name": "好友担保",
+        "desc": "以共读时刻为轴：睡前给好友发「我在读第X页」，好友回表情鼓励；可邀请一位收款好友，自愿锁定资金承诺，失败页只展示已确认的好友和金额，首轮止于展示资金去向、不扫码不到账。",
+        "from": "起点2共读时刻 + 第1轮监督好友与资金承诺 + 第3轮资金分支更新",
+        "scores": {
+          "价值": 3,
+          "可行": 3,
+          "创新": 4,
+          "验证": 3
+        },
+        "reasons": {
+          "价值": "外部承诺对部分人有效，但你们自己已指出会带来心理压力。",
+          "可行": "好友邀请、身份核对、资金去向展示状态多；首轮只展示去向可降难度。",
+          "创新": "好友与发起人权责拆开，和一般打卡群不同。",
+          "验证": "需要真实好友配合，明天可找人快试，资金环节要讲清是演示。"
+        },
+        "flag": ""
+      },
+      {
+        "name": "钩子挑战",
+        "desc": "以翻开第一页为轴：拍书封生成5分钟钩子卡（一个问题 + 三个关键词），设定「7天读满5天、每天至少10分钟」的挑战，进度显示已记录3/5天和待核对。",
+        "from": "起点3钩子卡 + 第1轮短承诺 + 第3轮挑战规则与进度口径",
+        "scores": {
+          "价值": 4,
+          "可行": 4,
+          "创新": 4,
+          "验证": 4
+        },
+        "reasons": {
+          "价值": "解决「难以主动开启」，钩子卡降低第一步门槛。",
+          "可行": "拍封面 + 生成钩子 + 挑战进度，用固定演示数据秒哒可做。",
+          "创新": "和微信读书的电子书不同，钩子不替代纸质书，而是引回原书对应页。",
+          "验证": "明天可用一本真实书测「看完钩子是否愿意翻原书」。"
+        },
+        "flag": ""
+      }
+    ],
+    "chosen": {
+      "name": "一键续读",
+      "reason": "就选「一键续读」，作为阅读挑战的主方案。 它直接解决我们最重视的两个卡点：用户想读时能从「今日」马上开始，被打断后能从保存的位置一键接上。首版可以用一本纸质书验证这两个动作，现场观察用户能否独立完成。"
+    },
+    "product": "翻页 · 阅读挑战网站",
+    "pitch": "从「今日」一键开始或接着读纸质书，随时保存阅读位置，每天记录阅读进度，到期由发起人核对并确认整轮结果。",
+    "features": [
+      {
+        "name": "今日与续读",
+        "desc": "首页显示「开始阅读」或「从第 24 页继续」；未创建时显示「创建阅读挑战」，到期后主按钮改「核对结果」并保留阅读入口。中断时点「稍后继续」保存页码和可选一句线索并显示保存回执；页码与当天累计阅读分钟分别保存，当天达到分钟要求计为一个达标日，同一天更新原记录。演示规则「7 天里读满 5 天，每天至少 10 分钟」。到期后统一核对并确认整轮结果。"
+      },
+      {
+        "name": "监督方式",
+        "desc": "创建挑战时选好友监督或平台 AI。好友接受邀请、发起人核对身份后生效；到期时好友核对共享汇总并指出可疑日期，或由平台 AI 按自报记录和固定规则列出依据、提示补记。整轮结果由发起人确认。"
+      },
+      {
+        "name": "可选资金约定",
+        "desc": "创建时独立选「不设资金」或「指定收款好友」并确认整轮金额；收款好友与监督好友由不同的人担任。收款好友只确认收款安排。发起人确认整轮未达成且约定有效后，结果页展示原先确认的收款人和金额，原型到展示去向为止。"
+      }
+    ],
+    "innovation": "把纸质书的断点变成首页上一次点击就能继续的动作。第 1 轮让用户看见保存回执，第 2 轮把页码和可选线索放回「今日」，第 3 轮让漏记进入到期核对，让用户当下仍能继续读。和微信读书、豆瓣、线下读书会不同：不替换纸质书，而把断点留在软件里；监督可选 AI、资金只展示去向不真实支付，把承诺的心理压力降到最低。",
+    "screens": [
+      {
+        "title": "今日",
+        "elements": [
+          "未创建：创建阅读挑战",
+          "进行中：开始阅读 / 从第 24 页继续",
+          "可选线索 + 进度 3/5 天 · 1 条待核对",
+          "到期：核对结果（保留阅读入口）",
+          "挑战详情入口"
+        ]
+      },
+      {
+        "title": "阅读记录",
+        "elements": [
+          "页码 + 可选一句线索",
+          "稍后继续 → 显示保存回执",
+          "当天累计分钟另行填写",
+          "同一天更新原记录"
+        ]
+      },
+      {
+        "title": "到期核对",
+        "elements": [
+          "每日记录 / 达标天数 / 待核对日期",
+          "好友核验或 AI 说明依据",
+          "最后一日后完整一日内补记并确认",
+          "未确认显示「结果未确认」"
+        ]
+      },
+      {
+        "title": "结果",
+        "elements": [
+          "整轮结果 + 核验依据",
+          "本轮未达成 · 约定 20 元给小林 · 去向已确认",
+          "再开一轮（复制书目与目标）"
+        ]
+      },
+      {
+        "title": "创建1 目标与时间",
+        "elements": [
+          "选书目",
+          "7 天读满 5 天、每天至少 10 分钟",
+          "下一步"
+        ]
+      },
+      {
+        "title": "创建2 谁来监督",
+        "elements": [
+          "好友监督 / 平台 AI",
+          "好友接受 + 发起人核对身份后生效",
+          "从「消息」找到好友邀请"
+        ]
+      },
+      {
+        "title": "创建3 失败后钱交给谁",
+        "elements": [
+          "不设资金 / 指定收款好友",
+          "确认整轮金额",
+          "收款好友 ≠ 监督好友"
+        ]
+      },
+      {
+        "title": "创建4 核对规则",
+        "elements": [
+          "自报记录 + 固定规则",
+          "到期核对 / 补记窗口",
+          "发起人确认整轮结果"
+        ]
+      },
+      {
+        "title": "消息",
+        "elements": [
+          "待处理 / 已处理",
+          "监督邀请 / 收款安排",
+          "接受 / 拒绝"
+        ]
+      },
+      {
+        "title": "挑战详情",
+        "elements": [
+          "待确认邀请",
+          "核对好友身份",
+          "开始挑战 / 等待状态"
+        ]
+      }
+    ]
+  },
+  "m4": {
+    "done_at": "",
+    "form": "网页（手机优先响应式 375px）",
+    "answers": {
+      "第一步": "1A 网页",
+      "第二步": "2A 进入今日三态",
+      "结果呈现": "3A 到期核对页＋结果页",
+      "登录": "4B 简单登录：用户名＋密码，昵称在注册页填写，预置三个演示账号",
+      "视觉风格": "5A 清爽简洁：浅纸色背景、深墨文字、深绿色主按钮，第 24 页紧挨继续阅读"
+    },
+    "acceptance": [
+      {
+        "feature": "1 · 开始与续读",
+        "criteria": "保存第 24 页和可选线索后退出重开，从「今日」一次点按续读；把同一天累计分钟从 6 改为 10 再改为 12，页面最终只显示一条 12 分钟记录，本轮进度只多一个达标日"
+      },
+      {
+        "feature": "2 · 监督与到期核对",
+        "criteria": "两条路径都走查：单账号跑通平台 AI＋不设资金、看到达标／缺失日期与规则依据；双账号走通「发起邀请 → 好友消息接受 → 发起人核对身份并确认开始」；到期补记后依据随记录更新；最后检查发起人主动确认与超时归档「结果未确认」两种状态"
+      },
+      {
+        "feature": "3 · 可选资金约定",
+        "criteria": "同一笔测试挑战顺序走查：补记窗口内先看「结果待确认」，再由发起人通过正式操作确认整轮未达成；约定有效时结果页展示原收款人和整轮金额；好友端能说清职责是接受去向安排；资金演示止于展示去向"
+      }
+    ],
+    "decisions": [
+      "红1 修改后采纳：页面清单补「挑战详情」，今日提供入口，发起人核对身份并在所需确认齐全后点「开始挑战」，受邀方从自己消息处理邀请",
+      "红2 采纳角色区分：消息按待处理／已处理组织，卡片标注「监督邀请」或「收款安排」，各自接受／拒绝；监督好友核对共享阅读记录，收款好友只确认金额和去向安排",
+      "黄1 采纳同一个四步向导：每次展示一步，返回上一步保留已填内容，页面清单以能走通实际流程为准并包含挑战详情",
+      "黄2 改成同一笔测试挑战顺序走查：窗口内先看结果待确认，再由发起人正式确认整轮未达成，不做演示开关",
+      "黄3 采纳预置测试账号：单人一个账号走平台 AI＋不设资金，好友监督用发起人和监督好友两个账号，同时走查监督与收款用第三个独立收款好友账号，登录按 4B 执行"
+    ],
+    "platform": "本地 Node 服务（http://127.0.0.1:4194）",
+    "v01": {
+      "url": "http://127.0.0.1:4194",
+      "screenshot": "",
+      "at": "2026-12-12T23:03:00+08:00"
+    }
+  },
+  "m5": {
+    "started_at": "2026-12-12T23:03:00+08:00",
+    "tasks": [
+      {
+        "task": "已经创建挑战、读到第24页并保存页码和一句线索、退出重开后，从「今日」一次点按续读，并把当天累计分钟从6改到10再改到12；一次点按回到第24页且看得到线索、当天最终只显示一条12分钟记录、本轮只多一个达标日算成功",
+        "from": "验收1 开始与续读"
+      },
+      {
+        "task": "单账号（平台AI＋不设资金）和双账号（好友监督）两种准备下，分别走通创建→阅读→到期核对、邀请→接受→身份核对→开始、补记后依据更新、超时归档；两条路径都能走完、依据随记录更新、结果由发起人主动确认、超时显示「结果未确认」算成功",
+        "from": "验收2 监督与到期核对"
+      },
+      {
+        "task": "同一笔资金约定、监督好友与收款好友不同账号下，先走「结果待确认」再由发起人确认整轮未达成；待确认时结果仍未确定（不出现未达成结论），确认未达成后才展示原收款人和整轮金额、好友端说清职责、无真实支付算成功",
+        "from": "验收3 可选资金约定"
+      }
+    ],
+    "tests": [],
+    "versions": [
+      {
+        "v": "V0.1",
+        "at": "2026-12-12T22:55:00+08:00",
+        "type": "优化",
+        "change": "首版：本地 Node 服务跑通今日续读、逐日记录、好友/AI监督、到期核对与资金去向展示",
+        "added": "",
+        "evidence": "M4 三段验收标准",
+        "regression": "通过（AI 接口走查）"
+      },
+      {
+        "v": "V0.2",
+        "at": "2026-12-12T23:32:14+08:00",
+        "type": "优化",
+        "change": "补记提示列出缺失日期并可点击跳转；资金去向卡按 result 四态分文案并弱化「若未达成」句；ended 文案改为「本轮已提前结束，约定不触发」",
+        "added": "",
+        "evidence": "小组决策1/2 + 补充想法A；第1c项接口层与页面复核均已通过",
+        "regression": "14 项全通过（含 1c 页面复核）"
+      },
+      {
+        "v": "V0.3",
+        "at": "2026-12-13T00:26:00+08:00",
+        "type": "优化",
+        "change": "新增 READING_DEMO_TODAY 演示日期开关，页面可稳定进入核对窗口",
+        "added": "",
+        "evidence": "迭代清单第 4 条",
+        "regression": "npm test 12/12 全过；演示日期四分支（真实/合法/非法格式/不存在日期）；完整跨日 e2e（核对→补记→确认→未达成）；三条任务接口回归全过"
+      },
+      {
+        "v": "V0.4",
+        "at": "2026-12-13T00:32:00+08:00",
+        "type": "优化",
+        "change": "好友未注册时指出是哪个账号，输入框标错误态（行内错误 + aria-invalid + aria-describedby）",
+        "added": "",
+        "evidence": "迭代清单第 3 条",
+        "regression": "npm test 12/12 全过；真实 Chrome 走查 5 场景（未注册停 step1 行内错误、改已注册成功、AI 无资金、好友+资金、修改规则）"
+      },
+      {
+        "v": "V0.5",
+        "at": "2026-12-13T00:43:00+08:00",
+        "type": "优化",
+        "change": "阅读页页码与分钟合并为一次提交，成功只弹一条保存回执；不可记录日期禁用分钟",
+        "added": "",
+        "evidence": "迭代清单第 5 条",
+        "regression": "npm test 12/12 全过；真实 Chrome 走查（页码+分钟、只页码、分钟0、覆盖、未来日期只存书签、Fetch 拦截验证分半提示）"
+      },
+      {
+        "v": "V0.6",
+        "at": "2026-12-13T00:50:00+08:00",
+        "type": "优化",
+        "change": "创建向导提前说明「好友需先注册」；选平台 AI / 不设资金时隐藏",
+        "added": "",
+        "evidence": "迭代清单第 6 条",
+        "regression": "npm test 12/12 全过；真实 Chrome 走查 28 项断言（显隐切换、invalid_friend/role_conflict 报错、四条创建路径、375px 布局无溢出）"
+      },
+      {
+        "v": "V0.7",
+        "at": "2026-12-13T00:57:00+08:00",
+        "type": "优化",
+        "change": "核对页显示好友核验 6 小时等待倒计时与超时可改用平台 AI 的提示",
+        "added": "",
+        "evidence": "迭代清单第 7 条",
+        "regression": "node --check 通过；npm test 12/12 全过；真实 Chrome 注入状态验证：未满 6 小时显示「约还需 N 小时」、超过 6 小时显示「好友已超过 6 小时未响应」"
+      },
+      {
+        "v": "V0.8",
+        "at": "2026-12-13T00:57:00+08:00",
+        "type": "优化",
+        "change": "已发核验后又补记，提示「阅读记录已更新，之前的核验已失效，请重新发送」",
+        "added": "",
+        "evidence": "迭代清单第 8 条",
+        "regression": "node --check 通过；npm test 12/12 全过；真实 Chrome 注入状态验证：补记后出现失效提示、未发核验时不出现"
+      },
+      {
+        "v": "V0.9",
+        "at": "2026-12-13T00:57:00+08:00",
+        "type": "优化",
+        "change": "今日主按钮由「继续阅读」改为「从第 N 页继续」（challengeView 同步）",
+        "added": "",
+        "evidence": "新增候选",
+        "regression": "node --check 通过；npm test 12/12 全过；真实 Chrome 注入状态验证：bookmark 含「第 24 页」显示「从第 24 页继续」、无页码仍显示「开始阅读」"
+      },
+      {
+        "v": "V0.10",
+        "at": "2026-12-13T00:57:00+08:00",
+        "type": "优化",
+        "change": "closed 页说明「再发起一轮」沿用与重置的范围（沿用书目/天数/达标天数/每日分钟，重选监督与资金）",
+        "added": "",
+        "evidence": "新增候选",
+        "regression": "node --check 通过；npm test 12/12 全过；真实 Chrome 注入状态验证：closed 详情出现说明、非 closed 不出现"
+      }
+    ],
+    "latest_url": "http://127.0.0.1:4194",
+    "ai_tests": [
+      {
+        "no": 1,
+        "who": "典型用户",
+        "task": 1,
+        "sign": "+",
+        "text": "典型用户：保存第24页退出重开书签仍在、一次点按续读；分钟6→10→12后只留一条12分钟、达标日只加一次",
+        "source": "实测 HTTP 200",
+        "trusted": true
+      },
+      {
+        "no": 2,
+        "who": "典型用户",
+        "task": 2,
+        "sign": "+",
+        "text": "两位好友分别在消息收到监督/收款邀请，接受后发起人核对身份并成功开始",
+        "source": "实测 HTTP 200",
+        "trusted": true
+      },
+      {
+        "no": 3,
+        "who": "典型用户",
+        "task": 3,
+        "sign": "+",
+        "text": "结果页展示「本轮未达成 · 约定20元给阿敏 · 去向已确认」",
+        "source": "实测 HTTP 200",
+        "trusted": true
+      },
+      {
+        "no": 4,
+        "who": "第一次用的新手",
+        "task": 1,
+        "sign": "+",
+        "text": "入口只有开始阅读/继续阅读，不用先懂规则",
+        "source": "实测＋推演",
+        "trusted": false,
+        "note": "含推演成分，小组判不可信"
+      },
+      {
+        "no": 5,
+        "who": "第一次用的新手",
+        "task": 2,
+        "sign": "-",
+        "text": "只记3天就点确认，被 incomplete_records 挡住",
+        "source": "实测 HTTP 409",
+        "trusted": false,
+        "note": "小组判不可信：提示语已写明「缺失的记录可能改变结果，请先补记」，不是没说；真正的问题是没指出缺哪一天"
+      },
+      {
+        "no": 6,
+        "who": "第一次用的新手",
+        "task": 3,
+        "sign": "?",
+        "text": "核对页侧栏显示约定去向但 result 仍为 null；验收②口径：核对页看去向不算违反",
+        "source": "实测字段＋推演",
+        "trusted": false,
+        "note": "含推演成分，小组判不可信"
+      },
+      {
+        "no": 7,
+        "who": "挑剔用户（重隐私）",
+        "task": 2,
+        "sign": "+",
+        "text": "收款好友只看得到金额与去向，看不到监督阅读记录",
+        "source": "实测字段",
+        "trusted": true
+      },
+      {
+        "no": 8,
+        "who": "挑剔用户",
+        "task": 2,
+        "sign": "!",
+        "text": "没配 AI 密钥时自动回退规则摘要 source=rules，单人演示不依赖模型",
+        "source": "实测 HTTP 200",
+        "trusted": true
+      },
+      {
+        "no": 9,
+        "who": "挑剔用户",
+        "task": 3,
+        "sign": "+",
+        "text": "超时未确认自动归档 unconfirmed（结果未确认），不自动判失败",
+        "source": "实测字段",
+        "trusted": true
+      },
+      {
+        "no": 10,
+        "who": "小组修正",
+        "task": 2,
+        "sign": "-",
+        "text": "确认结果被挡时，提示没指出缺的是哪几天（数据里已有 missing 日期数组，未在提示中列出）",
+        "source": "实测 HTTP 409＋小组判定",
+        "trusted": true
+      }
+    ],
+    "real_users": {
+      "status": "本轮只有 AI 测试（接口走查 + 时钟推后测试副本），暂无真人",
+      "plan": "下周补 3 人：V0.2 / 测谁 / 做了什么 / 原话"
+    },
+    "supplement_ideas": [
+      "A：核对页「结果待确认」时侧栏就写了约定金额和收款人，建议这时先不显示金额，或改成「若未达成」的假设语气。"
+    ],
+    "pending": [
+      {
+        "q": "确认结果被挡时，提示「缺失的记录可能改变结果，请先补记」没指出缺哪几天；数据已有 missing 日期，是否列进提示？",
+        "from": "小组修正第5条",
+        "impact": "中",
+        "difficulty": "低"
+      },
+      {
+        "q": "核对页「结果待确认」时侧栏提前显示金额和收款人；是否先不显示金额，或改成「若未达成」假设语气？",
+        "from": "小组补充想法A",
+        "impact": "中（涉及验收②口径）",
+        "difficulty": "低"
+      }
+    ],
+    "decisions": [
+      "第1条改：补记提示带缺失日期，点日期跳记录页，用前端已有missing数组，不动后端。",
+      "第2条改：去向卡按结果四态文案；result=null在核对窗口显示「本轮结果待确认。若本轮未达成，约定20元给@阿敏」并弱化；已达成显示约定不生效；隐藏金额被否，验收②口径不动。",
+      "ended 文案保留「本轮已提前结束，约定不触发」，与超时归档「结果未确认」区分——小组确认，理由：提前结束不等于超时未确认。",
+      "待决策3（好友未注册时邀请静默失败）以后再说，本轮不改，下周有余力加即时校验，不扩大回归面。",
+      "第4、5、6条标暂不采信（含推演或误判）；第5条真问题重述为提示没指出缺哪天，已由决策1覆盖。",
+      "本轮无真人数据，报告标注只有AI测试；补测计划：下周×月×日/V0.2/3人/每次20分钟/记录测谁·做了什么·原话·卡在哪一步；结论有变升V0.3不覆盖V0.1/V0.2。",
+      "执行方式：出纯文字指令，小组本地执行并跑回归，结果回传后记版本。"
+    ],
+    "regression": {
+      "v": "V0.10",
+      "passed": 12,
+      "pending": "编号 10（下周 3 人真人测试）为验证缺口（编号 9 的 1c 页面复核已通过）",
+      "note": "V0.4–V0.10 每次均 node --check 通过、npm test 12/12 全过；V0.4–V0.6 真实 Chrome 场景走查全过；V0.7–V0.10 真实 Chrome 注入状态验证 5 项行为预期共 9 条断言全过；四条创建路径回归全过。ended 文案按小组本地实现记录。"
+    }
+  },
+  "m8": {
+    "done_at": "",
+    "pitch": {
+      "value": "",
+      "points": []
+    },
+    "photos": [],
+    "methods": [],
+    "picks": [],
+    "reflections": [],
+    "archive": {
+      "url": "",
+      "certificates": []
+    }
+  }
+}</script>
+</body>
+</html>

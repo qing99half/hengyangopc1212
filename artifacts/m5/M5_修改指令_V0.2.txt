@@ -1,0 +1,10 @@
+请对当前应用做以下迭代修改（V0.2，共 2 处，均在前端 app/public/app.js，不动后端）：
+
+1. 在核对页/challenge 详情的「确认本轮结果」处，当 assessment.suggestion 为空且 assessment.missing 非空时，于确认按钮附近显示一条提示：把 missing 里的日期（去掉年份，显示为 M-D）拼成「12-16、12-17、12-18 还没有记录，补记或填 0 分钟后再确认」；每个日期渲染成可点击链接，href 指向该挑战该日期的记录页（沿用现有 reading/{id}/{date} 路由）。使用前端已有的 assessment.missing 数组，不新增接口、不改后端。原有「缺失的记录可能改变结果，请先补记」的报错保留作为后端兜底即可。
+
+2. 修改共用的资金去向卡 destination(item)：金额句不再固定为「整轮未达成时，约定 X 元给 @好友」，改为随 item.result 分四种情况输出：
+   - result 为 null 且 phase 为 review：「本轮结果待确认。若本轮未达成，约定 X 元给 @好友」
+   - result 为 missed：「本轮未达成，约定 X 元给 @好友」
+   - result 为 achieved：「本轮已达成，约定不生效」
+   - result 为 unconfirmed 或 ended：「结果未确认」（不带「待确认」，不带「若」）
+   其中「若本轮未达成」这一支行加 class="muted small" 视觉降一级；金额不隐藏。因该卡在「挑战详情」与「核对页」共用，改完同时检查开始前的规则预览页（rulesFacts 的「失败后去向」一行）与创建向导第 4 步（destinationChoice 相关说明）显示正常，不要出现自相矛盾的文案。

@@ -1,5 +1,7 @@
 # 翻页 · 阅读挑战网站
 
+M5 测试与迭代报告由 GitHub Pages 发布。报告源码位于 `site/index.html`，随附测试脚本、截图和回归清单位于 `artifacts/m5/`。其中部分测试脚本沿用原测试机器的目录和浏览器调试端口。[打开 M5 在线报告](https://qing99half.github.io/hengyangopc1212/)
+
 当前交付目标为手机和桌面浏览器使用的网站。最新路线见 [网站规划](docs/web-plan.md)，页面设计见 [重新设计方案](docs/stickk-reverse-redesign.md)，业务流程见 [用户旅程](docs/stickk-user-journey.md)。
 
 在项目根目录，使用 Node 24.4+ 执行：

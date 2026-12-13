@@ -194,6 +194,21 @@ export function createReadingServer({
   }
 }
 
+function demoClock(value) {
+  if (!value) return { now: () => new Date(), source: '真实' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error(`READING_DEMO_TODAY 格式非法：${value}（应为 YYYY-MM-DD）`);
+  }
+  const [year, month, day] = value.split('-').map(Number);
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) {
+    throw new Error(`READING_DEMO_TODAY 日期不存在：${value}`);
+  }
+  // Asia/Shanghai 12:00 即 UTC 04:00
+  const fixed = Date.UTC(year, month - 1, day, 4, 0, 0);
+  return { now: () => new Date(fixed), source: `演示 ${value}` };
+}
+
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const host = process.env.READING_HOST ?? '127.0.0.1';
   const secureCookies = process.env.READING_SECURE_COOKIES === '1';
@@ -202,9 +217,10 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   }
   const port = Number(process.env.READING_PORT ?? 4194);
   const databasePath = process.env.READING_DATABASE ?? fileURLToPath(new URL('../.reading-data/app.sqlite', import.meta.url));
-  const server = createReadingServer({ databasePath, secureCookies });
+  const { now, source } = demoClock(process.env.READING_DEMO_TODAY);
+  const server = createReadingServer({ databasePath, secureCookies, now });
   const close = () => server.close();
   process.on('SIGINT', close);
   process.on('SIGTERM', close);
-  server.listen(port, host, () => console.log(`翻页 · http://${host.includes(':') ? `[${host}]` : host}:${server.address().port}`));
+  server.listen(port, host, () => console.log(`翻页 · http://${host.includes(':') ? `[${host}]` : host}:${server.address().port}\n日期来源：${source}`));
 }

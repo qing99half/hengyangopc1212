@@ -8,7 +8,7 @@ const dateFormat = new Intl.DateTimeFormat("zh-CN", {
 });
 const state = {
   user: null, dashboard: null, ready: false, startupError: "", busy: false,
-  draft: null, explanations: new Map(), lastSync: 0,
+  draft: null, draftFieldError: null, explanations: new Map(), lastSync: 0,
 };
 const symbols = {
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v17H6a2 2 0 0 1 0-4h13M4 5v13M8 7h7M8 10h5"/>',
@@ -29,7 +29,7 @@ const phaseText = {
 const resultText = { achieved: "已达成", missed: "未达成", unconfirmed: "结果未确认", ended: "已提前结束" };
 const inviteText = { pending: "待接受", accepted: "已接受", declined: "已拒绝", withdrawn: "已退出" };
 const destinationText = { confirmed: "去向已确认", attention: "去向待处理", unresolved: "去向未解决" };
-const tabs = [["today", "今日", "home"], ["challenges", "挑战", "flag"], ["friends", "好友", "user"], ["messages", "消息", "bell"], ["account", "我的", "user"]];
+const tabs = [["today", "今日", "home"], ["challenges", "挑战", "flag"], ["messages", "消息", "bell"], ["account", "我的", "user"]];
 
 function escapeText(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -109,6 +109,7 @@ async function request(path, body) {
   if (!response.ok) {
     const error = new Error(payload.error?.message || "请求没有完成，请重试。");
     error.status = response.status;
+    error.code = payload.error?.code;
     throw error;
   }
   return payload;
@@ -215,7 +216,7 @@ function today() {
   if (reviewing) {
     lead = `${link("核对结果", `review/${currentId}`, "primary", "arrow")}${link("继续阅读", `reading/${currentId}`, "quiet")}`;
   } else if (current) {
-    lead = `${link(bookmark ? "继续阅读" : "开始阅读", `reading/${currentId}`, "primary", "arrow")}${active ? link("记录今天", `reading/${currentId}/${current.today}`, "quiet") : ""}`;
+    lead = `${link(bookmark ? pageContinueLabel(current) : "开始阅读", `reading/${currentId}`, "primary", "arrow")}${active ? link("记录今天", `reading/${currentId}/${current.today}`, "quiet") : ""}`;
   } else {
     lead = link("创建阅读挑战", "new", "primary", "plus");
   }
@@ -292,7 +293,7 @@ function draftFor(kind, item) {
         book: item?.rules.book ?? "", startDate: state.dashboard.today, timeZone: item?.rules.timeZone ?? "Asia/Shanghai",
         durationDays: item?.rules.durationDays ?? 7, targetDays: item?.rules.targetDays ?? 5,
         minutesPerDay: item?.rules.minutesPerDay ?? 10, supervisor: "ai", supervisorUsername: "",
-        recipientUsername: "", amountCents: 0, rulesVersion: 2,
+        recipientUsername: "", amountCents: 0,
       };
     state.draft = {
       key, mode: kind, id: item?.id, version: kind === "edit" ? item.version : undefined,
@@ -322,12 +323,14 @@ function draftView(kind, item) {
       <label class="field">每日目标分钟<input name="minutesPerDay" type="number" min="1" max="1440" inputmode="numeric" value="${escapeText(rules.minutesPerDay)}" required></label>
     </div>`;
   } else if (step === 1) {
+    const friendError = state.draftFieldError?.key === draft.key ? state.draftFieldError : null;
+    const describedBy = friendError ? "supervisor-hint supervisor-error" : "supervisor-hint";
     fields = `<fieldset class="choice-group"><legend class="sr-only">监督方式</legend>
       <label class="choice"><input type="radio" name="supervisor" value="friend"${rules.supervisor === "friend" ? " checked" : ""}><span><strong>好友监督</strong><small>好友在到期时核对你共享的每日汇总，可以指出有疑问的记录。</small></span></label>
       <label class="choice"><input type="radio" name="supervisor" aria-label="平台 AI 监督" value="ai"${rules.supervisor === "ai" ? " checked" : ""}><span><strong>平台 AI 监督</strong><small>按规则和你的自报记录核对；可只查看规则摘要，跳过生成说明。</small></span></label>
     </fieldset>
     <div data-follow="supervisor"${rules.supervisor === "friend" ? "" : " hidden"}>
-      <label class="field">监督好友用户名<input name="supervisorUsername" value="${escapeText(rules.supervisorUsername)}" pattern="[a-z0-9_]{3,24}" maxlength="24" autocapitalize="none" spellcheck="false" aria-label="监督好友用户名" aria-describedby="supervisor-hint"${rules.supervisor === "friend" ? " required" : " disabled"}><small class="hint" id="supervisor-hint">需使用已注册的用户名。好友接受后，由你确认开始。</small></label>
+      <label class="field">监督好友用户名<input name="supervisorUsername" value="${escapeText(rules.supervisorUsername)}" pattern="[a-z0-9_]{3,24}" maxlength="24" autocapitalize="none" spellcheck="false" aria-label="监督好友用户名" aria-describedby="${describedBy}"${friendError ? ' aria-invalid="true"' : ""}${rules.supervisor === "friend" ? " required" : " disabled"}><small class="hint" id="supervisor-hint">需使用已注册的用户名。好友接受后，由你确认开始。</small><small class="hint">对方需要先在本站注册。这里填的是用户名，不是昵称。</small><small class="hint">还没有好友账号？可以先选平台 AI，创建后仍可切换。</small>${friendError ? `<small class="hint error" id="supervisor-error" role="alert">${escapeText(friendError.message)}</small>` : ""}</label>
     </div>`;
   } else if (step === 2) {
     const withFunds = draft.destinationChoice === "friend";
@@ -335,9 +338,12 @@ function draftView(kind, item) {
       <label class="choice"><input type="radio" name="destinationChoice" value="none"${withFunds ? "" : " checked"}><span><strong>不设资金</strong><small>按阅读规则完成挑战。</small></span></label>
       <label class="choice"><input type="radio" name="destinationChoice" value="friend"${withFunds ? " checked" : ""}><span><strong>指定收款好友</strong><small>好友确认后，保留失败时的整轮金额和约定去向。</small></span></label>
     </fieldset>
-    <div class="form-grid" data-follow="destinationChoice"${withFunds ? "" : " hidden"}>
-      <label class="field">收款好友用户名<input name="recipientUsername" value="${escapeText(rules.recipientUsername)}" pattern="[a-z0-9_]{3,24}" maxlength="24" autocapitalize="none" spellcheck="false"${withFunds ? " required" : " disabled"}></label>
-      <label class="field">整轮约定金额<input name="money" type="number" min="0.01" max="99999.99" step="0.01" inputmode="decimal" value="${rules.amountCents ? escapeText(rules.amountCents / 100) : ""}" aria-label="整轮约定金额" aria-describedby="money-hint"${withFunds ? " required" : " disabled"}><small class="hint" id="money-hint">单位：元。只记录约定。</small></label>
+    <div data-follow="destinationChoice"${withFunds ? "" : " hidden"}>
+      <div class="form-grid">
+        <label class="field">收款好友用户名<input name="recipientUsername" value="${escapeText(rules.recipientUsername)}" pattern="[a-z0-9_]{3,24}" maxlength="24" autocapitalize="none" spellcheck="false"${withFunds ? " required" : " disabled"}></label>
+        <label class="field">整轮约定金额<input name="money" type="number" min="0.01" max="99999.99" step="0.01" inputmode="decimal" value="${rules.amountCents ? escapeText(rules.amountCents / 100) : ""}" aria-label="整轮约定金额" aria-describedby="money-hint"${withFunds ? " required" : " disabled"}><small class="hint" id="money-hint">单位：元。只记录约定。</small></label>
+      </div>
+      <p class="muted small">收款好友也要先注册，且不能和监督好友是同一个人。</p>
     </div>`;
   } else {
     fields = `${rulesFacts(rules)}<p class="muted small">${edit ? "保存后，受影响的好友同意需按更新后的规则重新取得。" : "创建后，请核对邀请，再从挑战详情选择开始。"}${rules.recipientUsername ? "收款人与监督者各自确认。此处仅保存钱款去向。" : ""}</p>`;
@@ -376,11 +382,20 @@ function switchAvailable(item) {
 function destination(item) {
   if (!item.rules.recipientUsername) return "";
   const name = `@${item.rules.recipientUsername}`;
+  const money = amount(item.rules.amountCents);
   const summary = item.destination
     ? destinationText[item.destination]
     : inviteText[item.invitations?.recipient] ?? "等待确认";
+  let line;
+  let tone = "muted small";
+  if (item.result === "achieved") line = "本轮已达成，约定不生效。";
+  else if (item.result === "missed") { line = `本轮未达成，约定 ${money} 给 ${escapeText(name)}。`; tone = ""; }
+  else if (item.result === "ended") line = "本轮已提前结束，约定不触发。";
+  else if (item.result === "unconfirmed") line = "结果未确认。";
+  else if (item.phase === "review") line = `本轮结果待确认。若本轮未达成，约定 ${money} 给 ${escapeText(name)}。`;
+  else line = `若本轮未达成，约定 ${money} 给 ${escapeText(name)}。`;
   return `<section class="card stack-sm"><div class="section-head"><h2>约定去向</h2><span class="status${item.destination === "attention" ? " warn" : ""}">${escapeText(summary)}</span></div>
-    <p>整轮未达成时，约定 ${amount(item.rules.amountCents)} 给 ${escapeText(name)}。</p>
+    <p${tone ? ` class="${tone}"` : ""}>${line}</p>
     ${item.destination === "attention" ? `<p class="muted small">原约定保留。阅读结果可以独立完成。</p><div class="actions">${action("将去向标记为未解决", "close-destination", item.id)}</div>` : ""}
   </section>`;
 }
@@ -391,6 +406,7 @@ function challengeView(item) {
   const cover = `reading/${id}`;
   let controls = "";
   let statusHelp = "";
+  let note = "";
   if (phase === "draft" || phase === "expired") {
     const ready = (rules.supervisor !== "friend" || item.invitations?.supervisor === "accepted")
       && (!rules.recipientUsername || item.invitations?.recipient === "accepted");
@@ -403,15 +419,16 @@ function challengeView(item) {
   } else if (phase === "closed") {
     controls = `${link("再发起一轮", `again/${id}`, "primary")}${link("查看本轮结果", `review/${id}`)}`;
     statusHelp = item.result === "ended" ? "阅读记录与原约定已保留。" : "";
+    note = "再发起一轮会沿用书目、天数、达标天数和每日分钟；监督方式与资金约定需要重新选择。";
   } else {
-    controls = `${link(item.bookmark ? "继续阅读" : "开始阅读", cover, "primary", "arrow")}${phase === "active" ? link("记录今天", `reading/${id}/${item.today}`) : ""}${action("提前结束", "end-early", id, "", "danger")}`;
+    controls = `${link(item.bookmark ? pageContinueLabel(item) : "开始阅读", cover, "primary", "arrow")}${phase === "active" ? link("记录今天", `reading/${id}/${item.today}`) : ""}${action("提前结束", "end-early", id, "", "danger")}`;
     if (phase === "scheduled") statusHelp = `将在${dayLabel(rules.startDate)}开始。`;
   }
   if (switchAvailable(item)) controls += action("改用平台 AI", "switch-ai", item.id);
   return `${back("challenges", "返回挑战")}${header(rules.book, statusHelp, phaseBadge(item))}
     <div class="detail-layout">
       <div class="detail-main">
-        <section class="card stack"><h2>挑战规则</h2>${rulesFacts(rules)}<div class="actions">${controls}</div></section>
+        <section class="card stack"><h2>挑战规则</h2>${rulesFacts(rules)}<div class="actions">${controls}</div>${note ? `<p class="muted small">${note}</p>` : ""}</section>
         <section class="card stack"><h2>阅读记录</h2>${recordList(item, phase === "active" ? "challenge" : "", false)}</section>
       </div>
       <div class="detail-side">
@@ -448,23 +465,54 @@ function readingView(item, requested, returnTo = "") {
   const minutes = readLocal(`minutes:${id}:${date}`, item.records?.[date] ?? "");
   return `${back(returnPath)}${header(item.rules.book, date === item.today ? "今天的阅读" : `${dayLabel(date)}的阅读`)}
     <div class="stack panel-narrow">
-      <section class="card stack">
-        <h2>阅读位置</h2>${item.bookmark ? `<p class="read-location"><span class="bookmark-icon" aria-hidden="true"></span>上次读到${escapeText(item.bookmark)}</p>` : ""}
-        <form class="stack" data-form="bookmark" data-id="${id}">
+      <form class="stack" data-form="reading" data-id="${id}" data-date="${date}" data-return="${returnPath}" data-allowed="${allowed ? "1" : "0"}">
+        <section class="card stack">
+          <h2>阅读位置</h2>${item.bookmark ? `<p class="read-location"><span class="bookmark-icon" aria-hidden="true"></span>上次读到${escapeText(item.bookmark)}</p>` : ""}
           <label class="field">阅读位置<input name="position" value="${escapeText(position)}" maxlength="160" placeholder="例如：第 24 页"></label>
-          <p class="form-error error" role="alert"></p>
-          <div class="actions"><button class="primary" type="submit">保存阅读位置</button></div>
-        </form>
-      </section>
-      <section class="card stack">
-        <h2>阅读分钟</h2>
-        ${allowed ? `<form class="stack" data-form="record" data-id="${id}" data-date="${date}" data-return="${returnPath}">
-          <label class="field">累计分钟<input name="minutes" type="number" inputmode="numeric" min="0" max="1440" value="${escapeText(minutes)}" required aria-label="累计分钟" aria-describedby="minutes-hint"><small class="hint" id="minutes-hint">填写当天总分钟。满 ${item.rules.minutesPerDay} 分钟计入 1 个达标日。</small></label>
-          <p class="form-error error" role="alert"></p>
-          <div class="actions"><button class="secondary" type="submit">保存阅读分钟</button></div>
-        </form>` : '<p class="muted">这个日期不在可记录的范围内。你仍可以保存阅读位置。</p>'}
-      </section>
+        </section>
+        <section class="card stack">
+          <h2>阅读分钟</h2>
+          <label class="field">累计分钟<input name="minutes" type="number" inputmode="numeric" min="0" max="1440" value="${escapeText(minutes)}" aria-label="累计分钟" aria-describedby="minutes-hint"${allowed ? "" : " disabled"}><small class="hint" id="minutes-hint">填写当天总分钟。满 ${item.rules.minutesPerDay} 分钟计入 1 个达标日。</small></label>
+          ${allowed ? "" : '<p class="muted small">这个日期不在可记录的范围内。你仍可以保存阅读位置。</p>'}
+        </section>
+        <p class="form-error error" role="alert"></p>
+        <div class="actions"><button class="primary" type="submit">保存</button></div>
+      </form>
     </div>`;
+}
+
+function missingHint(item, id) {
+  const missing = item.assessment?.missing ?? [];
+  if (!missing.length) return "";
+  const links = missing
+    .map((date) => `<a href="#reading/${id}/${escapeText(date)}/review">${escapeText(date.slice(5))}</a>`)
+    .join("、");
+  return `<div class="callout"><p>${links} 还没有记录，补记或填 0 分钟后再确认。</p></div>`;
+}
+
+function pageContinueLabel(item) {
+  const match = /第\s*(\d+)\s*页/.exec(item?.bookmark ?? "");
+  return match ? `从第 ${match[1]} 页继续` : "继续阅读";
+}
+
+function reviewWaitHint(item) {
+  if (item.phase !== "review" || item.rules.supervisor !== "friend") return "";
+  const status = item.supervision?.status;
+  if (status === "requested") {
+    const requestedAt = Date.parse(item.supervision?.requestedAt ?? "");
+    if (!Number.isFinite(requestedAt)) return "";
+    const left = 6 * 60 * 60 * 1000 - (Date.now() - requestedAt);
+    if (left <= 0) return '<div class="callout"><p>好友已超过 6 小时未响应，你可以改用平台 AI 核对。</p></div>';
+    const hours = Math.max(1, Math.ceil(left / 36e5));
+    return `<div class="callout"><p>已发送核验请求，等待好友核对。好友 6 小时内未响应，可改用平台 AI（约还需 ${hours} 小时）。</p></div>`;
+  }
+  if (!item.supervision) {
+    const sent = Number(readLocal(`review:${item.id}:revision`, 0));
+    if (sent && item.recordRevision > sent) {
+      return '<div class="callout"><p>阅读记录已更新，之前的核验已失效。请重新发送核验。</p></div>';
+    }
+  }
+  return "";
 }
 
 function reviewView(item) {
@@ -488,6 +536,7 @@ function reviewView(item) {
   const suggestionText = suggested === "achieved" ? "按已提交的记录，已达到本轮目标。"
     : suggested === "missed" ? "按已提交的记录，即使补齐缺少的日期，也达不到本轮目标。"
       : "有缺少的记录可能改变结果。请打开对应日期补记，未阅读可填 0 分钟。";
+  const hint = reviewing && !suggested ? missingHint(item, id) : "";
   const friendStatus = { requested: "好友核验中", approved: "好友已核验", disputed: "好友提出异议" };
   return `${back(`challenge/${id}`, "返回挑战")}${header("核对本轮结果", item.rules.book, phaseBadge(item))}
     <div class="detail-layout">
@@ -495,36 +544,16 @@ function reviewView(item) {
         <section class="card stack" aria-labelledby="conclusion-title">
           <div class="section-head"><h2 id="conclusion-title">${escapeText(label)}</h2><span class="chip">基于自报记录</span></div>
           <p>达标 ${assessment?.completed ?? 0} 天，目标 ${rules.targetDays} 天。</p>
-          ${reviewing ? `<p class="muted">${suggestionText} 核对可进行至${dayLabel(item.reviewThrough)}结束（${escapeText(rules.timeZone)}）。</p>` : ""}
+          ${reviewing ? `<p class="muted">${hint ? "" : `${suggestionText} `}核对可进行至${dayLabel(item.reviewThrough)}结束（${escapeText(rules.timeZone)}）。</p>` : ""}
           ${friend && supervision ? `<div class="callout${supervision.status === "disputed" ? " warn" : ""}"><p>${friendStatus[supervision.status]}${supervision.day ? ` · ${dayLabel(supervision.day)}` : ""}</p>${supervision.note ? `<p>${escapeText(supervision.note)}</p>` : ""}</div>` : ""}
+          ${reviewWaitHint(item)}
+          ${hint}
           <div class="actions">${controls}</div>
           ${explanation ? `<div class="callout stack-sm"><strong>${explanation.source === "ai" ? "平台 AI 说明" : "规则摘要"}</strong><p>${escapeText(explanation.text)}</p></div>` : reviewing && !friend ? '<p class="muted small">固定规则给出建议，生成说明可选。你确认后才保存最终结果。</p>' : ""}
         </section>
         <section class="card stack"><div class="section-head"><h2>查看依据</h2><span class="small muted">每日目标 ${rules.minutesPerDay} 分钟</span></div>${recordList(item, reviewing ? "review" : "")}</section>
       </div>
       <div class="detail-side">${progress(item)}${destination(item)}</div>
-    </div>`;
-}
-
-function friendsView() {
-  const { friends = [], incoming = [], outgoing = [] } = state.dashboard;
-  const person = (entry, buttons) => `<li class="friend-row"><span><strong>@${escapeText(entry.username)}</strong><small class="muted">${escapeText(inviteText[entry.status] ?? "")}</small></span><span class="actions">${buttons}</span></li>`;
-  const section = (title, entries, render) => `<section class="card stack-sm"><h2>${title}</h2>${entries.length
-    ? `<ul class="card-list">${entries.map(render).join("")}</ul>` : '<p class="muted">这里暂时没有内容。</p>'}</section>`;
-  return `${header("好友", "先成为好友，再按挑战分别邀请监督或约定收款。")}
-    <div class="stack panel-narrow">
-      <form class="card stack" data-form="friend">
-        <label class="field">对方的用户名<input name="username" autocapitalize="none" spellcheck="false" required pattern="[a-z0-9_]{3,24}" maxlength="24" aria-describedby="friend-hint"></label>
-        <small class="hint" id="friend-hint">对方需已在翻页注册。对方接受后，双方互为好友。</small>
-        <p class="form-error error" role="alert"></p>
-        <div class="actions"><button class="primary" type="submit">发送好友申请</button></div>
-      </form>
-      ${section("待处理的申请", incoming, (entry) => person(entry,
-        action("接受", "accept-friend", "", ` data-username="${escapeText(entry.username)}"`, "primary")
-        + action("拒绝", "decline-friend", "", ` data-username="${escapeText(entry.username)}"`)))}
-      ${section("我的好友", friends.map((username) => ({ username, status: "accepted" })), (entry) => person(entry,
-        action("删除好友", "remove-friend", "", ` data-username="${escapeText(entry.username)}"`, "danger")))}
-      ${section("已发出的申请", outgoing, (entry) => person(entry, ""))}
     </div>`;
 }
 
@@ -632,7 +661,6 @@ function render(focus = false) {
     else if (page === "challenge") { body = item ? challengeView(item) : missingPage(); tab = "challenges"; }
     else if (page === "review") { body = item ? reviewView(item) : missingPage(); tab = "challenges"; }
     else if (page === "reading") { body = item ? readingView(item, detail, returnTo) : missingPage(); tab = returnTo ? "challenges" : "today"; }
-    else if (page === "friends") { body = friendsView(); tab = "friends"; }
     else if (page === "messages") { body = messages(); tab = "messages"; }
     else if (page === "message") {
       const selectedMessage = message(id, detail);
@@ -736,6 +764,18 @@ function collectDraft(form) {
   storeDraft();
 }
 
+function clearFriendFieldError(control) {
+  if (!state.draftFieldError) return;
+  state.draftFieldError = null;
+  if (!control) return;
+  control.removeAttribute("aria-invalid");
+  const described = (control.getAttribute("aria-describedby") || "")
+    .split(/\s+/).filter((name) => name && name !== "supervisor-error").join(" ");
+  if (described) control.setAttribute("aria-describedby", described);
+  else control.removeAttribute("aria-describedby");
+  control.form?.querySelector("#supervisor-error")?.remove();
+}
+
 function validateDraft(draft) {
   const { rules, step } = draft;
   if (step === 0 && !rules.book.trim()) throw new Error("请填写书名。");
@@ -765,6 +805,9 @@ root.addEventListener("change", (event) => {
       });
     }
   }
+  if (control.form?.dataset.form === "draft" && control.name === "supervisor") {
+    clearFriendFieldError(control.form.querySelector('[name="supervisorUsername"]'));
+  }
   if (control.form?.dataset.form === "draft") collectDraft(control.form);
 });
 
@@ -773,8 +816,11 @@ root.addEventListener("input", (event) => {
   const form = control.form;
   if (!form) return;
   if (form.dataset.form === "draft" && !control.matches('input[type="radio"]')) collectDraft(form);
-  if (form.dataset.form === "bookmark") writeLocal(`bookmark:${form.dataset.id}`, control.value);
-  if (form.dataset.form === "record") writeLocal(`minutes:${form.dataset.id}:${form.dataset.date}`, control.value);
+  if (form.dataset.form === "draft" && control.name === "supervisorUsername") clearFriendFieldError(control);
+  if (form.dataset.form === "reading") {
+    if (control.name === "position") writeLocal(`bookmark:${form.dataset.id}`, control.value);
+    if (control.name === "minutes") writeLocal(`minutes:${form.dataset.id}:${form.dataset.date}`, control.value);
+  }
 });
 
 root.addEventListener("submit", (event) => {
@@ -793,6 +839,7 @@ root.addEventListener("submit", (event) => {
       const draft = state.draft;
       validateDraft(draft);
       if (draft.step < 3) {
+        state.draftFieldError = null;
         draft.step += 1;
         storeDraft();
         render(true);
@@ -800,31 +847,76 @@ root.addEventListener("submit", (event) => {
       }
       const previousIds = new Set(state.dashboard.challenges.map((item) => String(item.id)));
       const edit = draft.mode === "edit";
-      await command(edit ? "revise" : "create", edit
-        ? { id: draft.id, version: draft.version, rules: draft.rules } : { rules: draft.rules });
+      try {
+        await command(edit ? "revise" : "create", edit
+          ? { id: draft.id, version: draft.version, rules: draft.rules } : { rules: draft.rules });
+      } catch (error) {
+        if (error.code === "invalid_friend" && !edit && draft.rules.supervisorUsername) {
+          draft.step = 1;
+          state.draftFieldError = {
+            key: draft.key,
+            message: `@${draft.rules.supervisorUsername} 还没有注册。请让对方先注册，再回来填用户名。`,
+          };
+          storeDraft();
+          render(true);
+          return;
+        }
+        throw error;
+      }
+      state.draftFieldError = null;
       writeLocal(draft.key, null);
       state.draft = null;
       const id = edit ? draft.id : state.dashboard.challenges.find((item) => !previousIds.has(String(item.id)))?.id;
       go(id === undefined ? "challenges" : `challenge/${idPart(id)}`);
       announce(edit ? "挑战规则已保存。" : "挑战已创建。");
-    } else if (mode === "bookmark") {
-      const item = challenge(form.dataset.id);
-      await command("bookmark", { id: item.id, position: fields.position.trim() });
-      writeLocal(`bookmark:${form.dataset.id}`, null);
-      render();
-      root.querySelector('[data-form="bookmark"] button')?.focus();
-      announce("阅读位置已保存。");
-    } else if (mode === "record") {
-      const item = challenge(form.dataset.id);
-      const minutes = Number(fields.minutes);
-      await command("record", { id: item.id, version: item.version, date: form.dataset.date, minutes, recordRevision: item.recordRevision });
-      writeLocal(`minutes:${form.dataset.id}:${form.dataset.date}`, null);
-      go(form.dataset.return);
-      announce(minutes >= item.rules.minutesPerDay ? "阅读分钟已保存，这一天已计入挑战。" : "阅读分钟已保存。");
-    } else if (mode === "friend") {
-      await command("request-friend", { username: fields.username.trim() });
-      render(true);
-      announce("好友申请已发送。");
+    } else if (mode === "reading") {
+      const id = form.dataset.id;
+      const date = form.dataset.date;
+      const allowed = form.dataset.allowed === "1";
+      const position = (fields.position ?? "").trim();
+      const rawMinutes = String(fields.minutes ?? "").trim();
+      const hasMinutes = allowed && rawMinutes !== "";
+      const errorField = form.querySelector(".form-error");
+      if (!position && !hasMinutes) {
+        if (errorField) errorField.textContent = "请填写阅读位置或累计分钟。";
+        return;
+      }
+      let savedPosition = false;
+      let savedMinutes = false;
+      let minutes = 0;
+      try {
+        if (position) {
+          const current = challenge(id);
+          await command("bookmark", { id: current.id, position });
+          savedPosition = true;
+          writeLocal(`bookmark:${id}`, null);
+        }
+        if (hasMinutes) {
+          minutes = Number(rawMinutes);
+          const current = challenge(id);
+          await command("record", {
+            id: current.id, version: current.version, date,
+            minutes, recordRevision: current.recordRevision,
+          });
+          savedMinutes = true;
+          writeLocal(`minutes:${id}:${date}`, null);
+        }
+      } catch (error) {
+        const partial = savedPosition
+          ? "页码已保存，分钟未保存。"
+          : savedMinutes ? "页码未保存，分钟已保存。" : "页码未保存，分钟未保存。";
+        render();
+        const retryError = root.querySelector('[data-form="reading"] .form-error');
+        if (retryError) retryError.textContent = `${partial}${error.message ? `（${error.message}）` : ""}`;
+        announce(partial, true);
+        return;
+      }
+      const when = date === challenge(id)?.today ? "今天" : dayLabel(date);
+      const message = savedPosition && savedMinutes
+        ? `已保存到${position} · ${when} ${minutes} 分钟`
+        : savedPosition ? "已保存阅读位置" : `已保存${when} ${minutes} 分钟`;
+      go(form.dataset.return || "today");
+      announce(message);
     } else if (mode === "dispute") {
       const item = message(form.dataset.id, "supervisor");
       await command("dispute-review", { id: item.id, version: item.version, recordRevision: item.recordRevision, date: fields.date, note: fields.note.trim() });
@@ -842,7 +934,6 @@ const confirmations = {
   "switch-ai": ["改用平台 AI", "AI 按你的阅读记录和固定规则核对。好友将无法查看新增记录。原目标和资金去向仍保留。", "确认切换", false],
   "close-destination": ["将去向标记为未解决", "保留原约定对象和阅读结果。", "标记未解决", false],
   "leave-role": ["退出邀请角色", "退出后，发起人将看到状态变化。", "确认退出", true],
-  "remove-friend": ["删除好友", "删除后，双方不再是好友。已经开始的挑战不受影响。", "确认删除", true],
 };
 const commandLabels = {
   start: "挑战已确认开始。", "cancel-draft": "草稿已取消。", "end-early": "挑战已提前结束。",
@@ -850,7 +941,6 @@ const commandLabels = {
   "close-destination": "去向已标记为未解决。", "leave-role": "已退出。",
   "accept-invite": "已接受邀请。", "decline-invite": "已拒绝邀请。",
   "request-review": "已发送好友核验。", "accept-review": "已确认阅读记录。",
-  "accept-friend": "已接受好友申请。", "decline-friend": "已拒绝好友申请。", "remove-friend": "已删除好友。",
 };
 
 root.addEventListener("click", (event) => {
@@ -881,15 +971,7 @@ root.addEventListener("click", (event) => {
       announce("已刷新消息。");
       return;
     }
-    const { id, role, username } = trigger.dataset;
-    if (["accept-friend", "decline-friend", "remove-friend"].includes(type)) {
-      const confirmation = confirmations[type];
-      if (confirmation && !await ask(...confirmation)) return;
-      await command(type, { username });
-      render(true);
-      announce(commandLabels[type]);
-      return;
-    }
+    const { id, role } = trigger.dataset;
     const item = role ? message(id, role) : challenge(id);
     if (!item) throw new Error("这项挑战已经更新，请刷新页面。");
     if (type === "explain") {
@@ -906,6 +988,7 @@ root.addEventListener("click", (event) => {
     if (role) fields.role = role;
     if (["confirm-result", "accept-review", "request-review"].includes(type)) fields.recordRevision = item.recordRevision;
     await command(type, fields);
+    if (type === "request-review") writeLocal(`review:${item.id}:revision`, item.recordRevision);
     if (type === "cancel-draft") go("challenges");
     else if (type === "confirm-result") go(`challenge/${idPart(item.id)}`);
     else render(true);

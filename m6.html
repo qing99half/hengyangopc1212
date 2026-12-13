@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M6 路演与成果上墙｜第05组｜12H OPC Buildathon</title>
+<style>
+/* ===== 12H OPC Buildathon 成果物样式（四个 skill 共用，整段原样复制，不改） ===== */
+:root{
+  --paper:#F4F8FA; --card:#FFFFFF; --ink:#17262E; --deep:#0B2F42; --mute:#6B7B83; --line:#D6E1E6;
+  --blue:#2FA3E0; --teal:#34B3B4; --green:#47B985; --sun:#FFD43B; --amber:#F2B705; --coral:#FF6B5A;
+  --grad:linear-gradient(100deg,#2FA3E0 0%,#34B3B4 52%,#47B985 100%);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);line-height:1.7;
+  font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  background-image:radial-gradient(rgba(11,47,66,.07) 1px,transparent 1.4px);background-size:22px 22px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+b,strong{color:var(--deep)}
+/* 顶栏 */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:1px;color:var(--deep);font-size:14px}
+.top .who{font-size:13px;color:var(--mute)}
+.top .who b{color:var(--deep)}
+/* 首屏 */
+.hero{position:relative;overflow:hidden;border-radius:28px;background:var(--grad);color:#fff;padding:44px 40px;
+  display:grid;grid-template-columns:1fr 220px;gap:28px;align-items:center;margin-bottom:28px}
+.hero:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.18) 1.2px,transparent 1.6px);background-size:18px 18px;pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.chip{display:inline-block;background:var(--sun);color:var(--deep);font-weight:700;font-size:13px;border-radius:99px;padding:4px 14px;letter-spacing:1px}
+.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.15;margin:14px 0 10px;font-weight:800}
+.hero p{font-size:16px;opacity:.95;max-width:620px}
+.dial{width:200px;height:200px;justify-self:center}
+.dial path{fill:none;stroke:rgba(255,255,255,.28);stroke-width:13;stroke-linecap:round}
+.dial text{fill:#fff;font-weight:800;font-size:22px;text-anchor:middle}
+.dial .sub{font-size:9px;font-weight:600;letter-spacing:1px;opacity:.9}
+/* 表盘点亮：下午 0–3 / 晚上 4–8 / 上午 9–11；在 svg 上写 class="dial m3"（或 m4 / m5 / m8） */
+.dial.m3 .s1,.dial.m3 .s2,.dial.m4 .s2,.dial.m4 .s3{stroke:var(--sun)}
+.dial.m5 .s4,.dial.m5 .s5,.dial.m5 .s6,.dial.m5 .s7,.dial.m5 .s8{stroke:var(--deep)}
+.dial.m8 .s9,.dial.m8 .s10,.dial.m8 .s11{stroke:var(--sun)}
+/* 组员条 */
+.team{display:flex;gap:12px;flex-wrap:wrap;margin:-8px 0 30px}
+.mem{background:var(--card);border-radius:16px;padding:10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px rgba(11,47,66,.06)}
+.mem .r{font-size:12px;font-weight:700;color:#fff;border-radius:99px;padding:2px 10px}
+.mem .r.B{background:var(--blue)}.mem .r.M{background:var(--teal)}.mem .r.S{background:var(--green)}
+.mem small{color:var(--mute)}
+/* 章节 */
+.sec{margin:0 0 40px}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:16px}
+.sec-h .no{font-size:40px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.sec-h h2{font-size:24px;color:var(--deep)}
+.sec-h .tag{font-size:12px;color:var(--mute);margin-left:auto}
+.lead{color:var(--mute);margin:-6px 0 14px}
+/* 浅色底块 */
+.tint{border-radius:20px;padding:20px 24px;background:rgba(47,163,224,.09);margin-bottom:14px}
+.tint.teal{background:rgba(52,179,180,.10)}.tint.green{background:rgba(71,185,133,.11)}
+.tint.sun{background:rgba(255,212,59,.22)}.tint.coral{background:rgba(255,107,90,.10)}
+.tint h3{font-size:16px;color:var(--deep);margin-bottom:6px}
+.big{font-size:clamp(20px,2.6vw,26px);font-weight:700;color:var(--deep);line-height:1.5}
+.mark{background:linear-gradient(transparent 58%,rgba(255,212,59,.75) 58%);padding:0 2px}
+/* 网格 */
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.box{background:var(--card);border-radius:20px;padding:18px 20px;box-shadow:0 2px 12px rgba(11,47,66,.06)}
+.box h3{font-size:17px;color:var(--deep);margin-bottom:6px}
+.box .k{font-size:12px;color:var(--mute);letter-spacing:1px}
+/* 渐变编号清单 */
+ol.nl{list-style:none;counter-reset:n}
+ol.nl li{counter-increment:n;position:relative;padding:12px 0 12px 54px;border-bottom:1px dashed var(--line)}
+ol.nl li:last-child{border-bottom:0}
+ol.nl li:before{content:counter(n);position:absolute;left:0;top:10px;width:36px;height:36px;border-radius:50%;background:var(--grad);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+/* 便利贴 */
+.stickies{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:18px;padding-top:8px}
+.sticky{position:relative;background:#FFF3B0;padding:22px 16px 14px;border-radius:4px;box-shadow:0 6px 14px rgba(11,47,66,.10);transform:rotate(-1deg);font-size:15px}
+.sticky:nth-child(even){transform:rotate(1.2deg)}
+.sticky:before{content:"";position:absolute;top:-9px;left:50%;width:70px;height:20px;margin-left:-35px;background:rgba(255,255,255,.65);border:1px solid rgba(11,47,66,.08)}
+.sticky.blue{background:#DCEFFA}.sticky.teal{background:#D9F1F1}.sticky.green{background:#DDF3E8}.sticky.coral{background:#FFE1DC}
+.sticky .who{display:block;margin-top:8px;font-size:12px;color:var(--mute)}
+/* +−?! 四格 */
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.quad .q{border-radius:20px;padding:16px 18px;background:var(--card);box-shadow:0 2px 12px rgba(11,47,66,.06)}
+.quad .q h3{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--deep);margin-bottom:8px}
+.quad .q h3 i{font-style:normal;width:30px;height:30px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.q.plus h3 i{background:var(--green)}.q.minus h3 i{background:var(--coral)}.q.ask h3 i{background:var(--blue)}.q.idea h3 i{background:var(--amber)}
+.q ul{list-style:none}.q li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}.q li:last-child{border:0}
+.src{display:inline-block;font-size:11px;border-radius:99px;padding:0 8px;margin-right:6px;background:var(--deep);color:#fff}
+.src.ai{background:#9DB0B9}
+.ev{display:inline-block;font-size:11px;border-radius:99px;padding:0 8px;margin-left:6px;background:var(--sun);color:var(--deep);font-weight:700}
+/* 表格 */
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:14px;box-shadow:0 2px 12px rgba(11,47,66,.06)}
+.t th{background:var(--deep);color:#fff;text-align:left;padding:10px 12px;font-weight:600}
+.t td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.t tr:last-child td{border-bottom:0}
+.t .pick td{background:rgba(255,212,59,.22);font-weight:600}
+/* 评分条 */
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:99px}
+/* 线框草图（手绘感） */
+.wires{display:flex;gap:22px;overflow-x:auto;padding:10px 4px 18px}
+.phone{flex:0 0 200px;background:#fff;border:2.5px solid var(--deep);border-radius:26px 22px 28px 20px/22px 28px 20px 26px;padding:14px 12px 16px;box-shadow:4px 5px 0 rgba(11,47,66,.12)}
+.phone .st{font-size:12px;color:var(--mute);text-align:center;margin-bottom:8px}
+.phone .ttl{font-weight:800;color:var(--deep);font-size:15px;margin-bottom:10px;text-align:center}
+.el{border:2px solid var(--deep);border-radius:12px 9px 13px 8px/9px 13px 8px 12px;padding:6px 8px;margin-bottom:8px;font-size:12.5px;background:#fff}
+.el.btn{background:var(--sun);text-align:center;font-weight:700}
+.el.img{height:54px;display:flex;align-items:center;justify-content:center;color:var(--mute);background:repeating-linear-gradient(45deg,#fff,#fff 6px,#EEF3F5 6px,#EEF3F5 12px)}
+.el.list{border-style:dashed}
+.arrow{align-self:center;flex:0 0 auto;font-size:26px;color:var(--teal);font-weight:800}
+.note{font-size:12px;color:var(--mute);margin-top:6px}
+/* 版本时间线 */
+.vers{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.vers span{border-radius:12px;padding:6px 12px;color:#fff;font-weight:700;background:var(--grad);font-size:14px}
+.vers span.todo{background:#fff;color:#9DB0B9;border:1.5px dashed #9DB0B9}
+/* 可复制提示词 */
+.prompt{position:relative;background:var(--deep);color:#E8F4F8;border-radius:18px;padding:22px 20px 18px;margin-bottom:14px}
+.prompt pre{white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:14px;line-height:1.75}
+.prompt .lab{font-size:12px;letter-spacing:1px;color:var(--sun);margin-bottom:8px;font-weight:700}
+.prompt button{position:absolute;top:14px;right:14px;border:0;border-radius:99px;background:var(--sun);color:var(--deep);font-weight:700;padding:5px 14px;cursor:pointer;font-family:inherit}
+/* 上墙卡 */
+.wall{border:2.5px dashed var(--teal);border-radius:24px;padding:22px 24px;background:rgba(255,255,255,.7)}
+.wall .k{font-size:12px;letter-spacing:2px;color:var(--teal);font-weight:700;margin-bottom:10px}
+.wall .words{display:flex;flex-wrap:wrap;gap:10px}
+.wall .words span{font-size:22px;font-weight:800;color:var(--deep);background:#fff;border-radius:14px;padding:6px 16px;box-shadow:0 2px 8px rgba(11,47,66,.08)}
+/* 截图 */
+.shot{width:100%;border-radius:18px;border:1px solid var(--line);display:block;background:#fff}
+/* 页脚 */
+.foot{text-align:center;color:var(--mute);font-size:12px;padding:30px 0 40px;letter-spacing:1px}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding:30px 22px}.dial{width:150px;height:150px}
+  .g2,.g3,.g4,.quad{grid-template-columns:1fr}
+  .t{font-size:13px}.t th,.t td{padding:8px 6px}
+  .sec-h .no{font-size:32px}.sec-h h2{font-size:20px}
+}
+@media print{body{background:#fff}.prompt button{display:none}.hero{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="top">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" stroke="#0B2F42" stroke-width="6" fill="none" stroke-dasharray="94 19" transform="rotate(-60 23 23)"/><circle cx="23" cy="23" r="5" fill="#FFD43B"/></svg>
+    12H OPC Buildathon
+  </div>
+  <div class="who"><b>第05组</b> · 南华大学 / 湘潭大学 / 邵阳学院 · 第002期大学生OPC创造者马拉松</div>
+</div>
+
+<header class="hero">
+  <div>
+    <span class="chip">M6 · 路演与成果上墙</span>
+    <h1>路演与成果上墙</h1>
+    <p>翻页 · 阅读挑战网站 —— 把纸质书的断点变成一次点按。10 个版本、14 项回归、12 条迭代清单，现场三分钟走完主路径。</p>
+  </div>
+  <div style="justify-self:center;text-align:center;color:#fff">
+    <div style="font-size:44px;font-weight:800;line-height:1">M6</div>
+    <div style="font-size:13px;opacity:.9;letter-spacing:2px;margin-top:6px">6 / 8</div>
+  </div>
+</header>
+
+<div class="team">
+  <div class="mem"><span class="r B">Builder</span><b>赵春昊</b><small>本地执行与回归</small></div>
+  <div class="mem"><span class="r M">Measurer</span><b>刘晓月</b><small>可信判定与验收</small></div>
+  <div class="mem"><span class="r S">Seller</span><b>陈楠</b><small>路演与用户视角</small></div>
+</div>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">01</span><h2>一句话价值</h2><span class="tag">先讲这一句</span></div>
+  <div class="tint green"><div class="big">「书就放在手边，你只是<mark class="mark">缺一个从第 24 页接着读</mark>的动作。」</div></div>
+  <p class="lead">翻页不替代纸质书，只做两件事：想读时从「今日」一次点按开始；被打断时存住页码和一句线索，回来一次点按接上。到期由发起人核对，确认整轮结果。</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">02</span><h2>用户原话</h2><span class="tag">路演时念一句</span></div>
+  <div class="stickies">
+    <div class="sticky">「手机一响就断了，回来还得想刚才读到哪。」<span class="who">— M2 访谈</span></div>
+    <div class="sticky blue">「不是不想读，是每次都得重新决定从哪开始。」<span class="who">— M2 访谈</span></div>
+    <div class="sticky teal">「有个东西替我记着页码，我就接着读了。」<span class="who">— M3 试用</span></div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">03</span><h2>现场演示脚本</h2><span class="tag">3 分钟 · 三步</span></div>
+  <table class="t">
+    <tr><th>时间</th><th>动作</th><th>说什么</th><th>看什么</th></tr>
+    <tr><td>0:00–0:20</td><td>站在今日页</td><td>「这是昨天的第 24 页，我退出了。」</td><td>按钮上写着「从第 24 页继续」</td></tr>
+    <tr><td>0:20–0:50</td><td>点一次 → 保存 → 退出重开</td><td>「回来只要一次点按，不用想。」</td><td>书签还在，页码没丢</td></tr>
+    <tr><td>0:50–1:30</td><td>新建挑战 → 好友监督 → 对方接受 → 我核对身份 → 开始</td><td>「监督是可选的，好友不配合还能换成平台 AI。」</td><td>接受前点开始会被拦下</td></tr>
+    <tr><td>1:30–2:20</td><td>切演示日期 → 核对页 → 点缺失日期补 0 → 确认未达成</td><td>「到期不是系统判你输，由发起人确认。」</td><td>提示列出缺哪几天，结果页显示去向</td></tr>
+    <tr><td>2:20–2:50</td><td>翻到报告证据页</td><td>「10 个版本、14 项回归、1c 页面复核刚过。」</td><td>上墙卡上的三个数字</td></tr>
+    <tr><td>2:50–3:00</td><td>收尾</td><td>「下周补 3 人真人测试，这是唯一还没做的。」</td><td>不回避缺口</td></tr>
+  </table>
+  <p class="note">演示前 5 分钟：在仓库根执行 <b>npm start</b>，浏览器开 http://127.0.0.1:4194 ；核对环节先设 READING_DEMO_TODAY 再重启（见报告 06 节）。</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">04</span><h2>证据</h2><span class="tag">四个数字</span></div>
+  <div class="g4">
+    <div class="box"><div class="k">版本</div><div class="big">10</div><div class="note" style="margin:0">V0.1 → V0.10</div></div>
+    <div class="box"><div class="k">回归项</div><div class="big">14</div><div class="note" style="margin:0">全通过（含 1c 页面复核）</div></div>
+    <div class="box"><div class="k">迭代清单</div><div class="big">12</div><div class="note" style="margin:0">11 条已改</div></div>
+    <div class="box"><div class="k">真人测试</div><div class="big">3</div><div class="note" style="margin:0">下周补，不隐瞒</div></div>
+  </div>
+  <p class="note">每条结论都能追到 HTTP 返回码、代码位置或截图；报告里标了「实测 / 推演」，推演项不冒充证据。</p>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">05</span><h2>上墙卡</h2><span class="tag">抄到成果墙 M6 区</span></div>
+  <div class="wall">
+    <div class="k">上墙卡 · 路演与成果</div>
+    <div class="big" style="margin:8px 0 14px">翻页 · 一次点按接着读</div>
+    <div class="words"><span>10 个版本</span><span>14 项回归</span><span>12 条迭代</span><span>一次点按续读</span><span>到期由人确认</span><span>资金只展示去向</span><span>3 人真人补测</span></div>
+    <p class="note" style="margin-top:14px"><b>现场可看</b>：今日续读 → 好友监督 → 到期核对，三步走完。<br>
+    <b>一句话</b>：测出 12 个问题，改掉 11 个；剩下 1 项是真人测试，下周补齐。</p>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">06</span><h2>可能被追问</h2><span class="tag">提前对好口径</span></div>
+  <table class="t">
+    <tr><th>问</th><th>答（一句）</th></tr>
+    <tr><td>和微信读书、豆瓣有什么区别？</td><td>不替代纸质书，只把「页码 + 一句线索」留在软件里，回来一次点按。</td></tr>
+    <tr><td>凭什么说用户会回来？</td><td>本轮只有 AI 走查，真人测试下周补 3 人；现在只能说流程通，不能说留存高。</td></tr>
+    <tr><td>钱真的会转吗？</td><td>不会。首版止于展示去向，不接支付、不扫码。</td></tr>
+    <tr><td>好友不配合怎么办？</td><td>6 小时未响应可改用平台 AI，规则在代码里，页面有提示。</td></tr>
+    <tr><td>数据存在哪？</td><td>服务端本地 SQLite，演示版；正式上线要换持久库并做备份。</td></tr>
+  </table>
+</section>
+
+<section class="sec">
+  <div class="sec-h"><span class="no">07</span><h2>赛后三件事</h2><span class="tag">别停在路演</span></div>
+  <ol class="nl">
+    <li><b>补 3 人真人测试</b>　按 V0.10 跑「继续阅读 → 保存 → 重开」和「新建挑战 → 好友监督」，记录原话与卡点，回填报告 real_users。</li>
+    <li><b>收口「好友系统」分支</b>　仓库里有一版未完成的好友后端（domain 里的 friendship），要么接上前端，要么在文档里明确不做。</li>
+    <li><b>给产品一个公网地址</b>　本地 4194 只能在演示机上跑；要长期可点，得部署到能跑 Node 的主机。</li>
+  </ol>
+</section>
+
+<div class="foot">12H OPC Buildathon · 子谦国际创业教育学院 · 生成于 2026-12-13 11:40</div>
+</div>
+</body>
+</html>
